@@ -19,7 +19,6 @@ public class EmployeeService {
         this.competenceRepository = competenceRepository;
     }
 
-    // ---------- Medarbejdere ----------
 
     public List<Employee> getAllEmployees() {
         return employeeRepository.findAll();
