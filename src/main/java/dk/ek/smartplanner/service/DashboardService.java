@@ -93,7 +93,7 @@ public class DashboardService {
             for (TaskAssignment assignment : taskAssignmentRepository.findByTaskId(task.getId())) {
                 Employee employee = employeeRepository.findById(assignment.getEmployeeId());
 
-                // Lægger timerne oveni det, hvis medarbejderen allerede har andre timer, ellers starter medarbejderen på 0
+                // Lægger timerne oveni det, hvis medarbejderen allerede har timer, ellers starter medarbejderen på 0
                 BigDecimal current = workload.getOrDefault(employee, BigDecimal.ZERO);
                 workload.put(employee, current.add(assignment.getAllocatedHours()));
             }
