@@ -102,7 +102,6 @@ public class DashboardService {
     }
 
 
-
     /// Afsluttet hvis alle opgaver er færdige, Forsinket hvis deadline er passeret, ellers I gang.
     // Der kan implementeres flere statusser eller ændre nogle - har bare taget det simple udgangspunkt
     public String getProjectStatus(int projectId, int requesterId) {
