@@ -15,10 +15,11 @@ public class CompetenceService {
         this.competenceRepository = competenceRepository;
     }
 
+    ///vise alle oprettede kompetencer
     public List<Competence> getAllCompetences() {
         return competenceRepository.findAll();
     }
-
+    ///opret en ny kompetence - kan ikke være et allerede eksisterende eller være blankt
     public void createCompetence(Competence competence) {
         String name = competence.getName();
 
@@ -32,6 +33,9 @@ public class CompetenceService {
         competenceRepository.create(competence);
     }
 
+    // privat(e) hjælpemetoder
+
+    ///Tjekker om kompetencenavnet allerede eksistere
     private boolean nameExists(String name) {
         for (Competence existing : competenceRepository.findAll()) {
             if (existing.getName().equalsIgnoreCase(name)) {
