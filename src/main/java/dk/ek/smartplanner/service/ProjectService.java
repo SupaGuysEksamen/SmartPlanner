@@ -105,7 +105,7 @@ public class ProjectService {
         return project;
     }
 
-    /// Tjekker om brugeren medlem af dette hovedprojekt
+    /// Tjekker om brugeren er medlem af dette hovedprojekt
     private boolean isMember(int topLevelProjectId, int userId) {
         for (Project project : projectRepository.findTopLevelByUserId(userId)) {
             if (project.getId() == topLevelProjectId) {

@@ -4,49 +4,56 @@ import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+// Service for brugere: registrering og login
 @Service
 public class UserService {
 
-    /// Initialisere UserRepository klassen som final
+    // Initialisere UserRepository klassen som final
+    // Adgang til brugere i databasen
     private final UserRepository userRepository;
 
-    /// Konstruktør
+    // Konstruktør
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
-    /// Opretter ny bruger. Kaster en exception, hvis input er ugyldigt eller emailen allerede er i brug
-    public void register(User user) {
+    // Opretter ny bruger. Kaster en exception, hvis input er ugyldigt, eller emailen allerede er i brug.
+    public void register(String name, String email, String passwordHash) {
 
-        //Tjekker et navn, email og kodeord er udfyldt og gyldige
-        validateUser(user);
+        // Tjekker at navn, email og kodeord er udfyldt og gyldige
+        validateInput(name, email, passwordHash);
 
         // Hvis emailen allerede er i brug, kaster vi en exception til controlleren,
         // som fanger den og viser fejlen på hjemmesiden
-
-        if (userRepository.emailExists(user.etEmail())) {
+        if (userRepository.emailExists(email)) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
 
-        //Emailen er ledig, så vi opretter brugeren
+        // Emailen er ledig, så vi opretter brugeren
+        User user = new User();
+        user.setName(name);
+        user.setEmail(email);
+        user.setPasswordHash(passwordHash);
         userRepository.create(user);
     }
 
-    /// Tjekker login. Returnerer brugeren, hvis email og kodeord er rigtige, ellers kastes en exception.
-    public User login(String email, String PasswordHash) {
+    // Tjekker login. Returnerer brugeren, hvis email og kodeord er rigtige, ellers kastes en exception.
+    public User login(String email, String passwordHash) {
         User user = userRepository.findByEmail(email);
 
         // Hvis emailen ikke findes, eller kodeordet er forkert, kaster vi den samme exception i begge tilfælde
         // (Så kan man ikke se, om det er emailen eller kodeordet der er forkert)
         // (user == null tjekkes først, så vi ikke kalder getPassword() på en bruger der ikke findes)
-        if (user == null || !user.getPasswordHash().equals(PasswordHash)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
-        }
+            // login
+            if (user == null || !user.getPasswordHash().equals(passwordHash)) {
+                throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            }
+
         // Email og kodeord passer, så vi returnerer brugeren
         return user;
     }
 
-    /// Henter en bruger ud fra id. Returnerer aldrig null, men kaster en exception, hvis brugeren ikke findes.
+    // Henter en bruger ud fra id. Returnerer aldrig null, men kaster en exception, hvis brugeren ikke findes.
     public User getById(int id) {
         User user = userRepository.findById(id);
 
@@ -59,21 +66,21 @@ public class UserService {
     }
 
 
-    /// Privat metode som kun bruges i UserService. Tjekker at navn, email og kodeord er gyldige.
-    private void validateUser(User user) {
+    // Privat metode som kun bruges i UserService. Tjekker at navn, email og kodeord er gyldige.
+    private void validateInput(String name, String email, String passwordHash) {
 
         // Navnet mangler (null) eller består kun af mellemrum (isBlank)
-        if (user.getName() == null || user.getName().isBlank()) {
+        if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
 
         // Emailen mangler eller ligner ikke en email (skal indeholde @)
-        if (user.getEmail() == null || user.getEmail().isBlank() || !user.getEmail().contains("@")) {
+        if (email == null || email.isBlank() || !email.contains("@")) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
 
         // Kodeordet mangler eller består kun af mellemrum
-        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
+        if (passwordHash == null || passwordHash.isBlank()) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
     }
