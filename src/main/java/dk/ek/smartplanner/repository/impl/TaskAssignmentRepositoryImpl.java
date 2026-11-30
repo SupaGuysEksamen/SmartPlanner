@@ -18,13 +18,19 @@ public TaskAssignmentRepositoryImpl (JdbcTemplate jdbcTemplate) {this.jdbcTempla
     public void create(TaskAssignment assignment) {
     String sql = "INSERT INTO assigment (task_id, employee_id, allocated_hours VALUES (?,?,?) ";
 
-    jdbcTemplate.update(sql,assignment.getTaskId(),assignment.getEmployeeID(),assignment.getAllocatedHours());
+    jdbcTemplate.update(sql,assignment.getTaskId(),assignment.getEmployeeId(),assignment.getAllocatedHours());
     }
 
     public void update(TaskAssignment assignment) {
     String sql = "UPDATE task_assignment SET allocated_hours = ? WHERE task_id = ? AND employee_id = ?";
 
-    jdbcTemplate.update(sql,assignment.getAllocatedHours(),assignment.taskId(), assignment.getEmployeeId());
+    jdbcTemplate.update(sql,assignment.getAllocatedHours(),assignment.getTaskId(), assignment.getEmployeeId());
+    }
+
+    public void delete(int taskId, int employeeId) {
+    String sql = "DELETE FROM task_assignment WHERE task_id = ? AND employee_id = ?";
+
+    jdbcTemplate.update(sql, taskId, employeeId);
     }
 
     public List<TaskAssignment> findByTaskId(int taskId) {
