@@ -4,7 +4,7 @@ import dk.ek.smartplanner.model.Employee;
 
 import java.util.List;
 
-public interface EmployeeRepository {
+public interface EmployeeRepository extends CrudRepository<Employee> {
 
     Employee findByName(String name);
 
