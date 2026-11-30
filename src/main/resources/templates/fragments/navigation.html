@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+
+
+<body>
+
+<header th:fragment="header" class="header">
+
+    <div class="header-brand">
+        <a th:href="@{/dashboard}">
+            Smart Planner
+        </a>
+    </div>
+
+    <div class="header-user">
+        <span class="user-name" th:text="${user.name}">
+            Brugerens navn
+        </span>
+
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="logout-button">
+                Log ud
+            </button>
+        </form>
+
+    </div>
+
+</header>
+
+<aside th:fragment="sidebar" class="sidebar">
+
+    <nav class="sidebar-navigation" aria-label="hovednavigation">
+
+        <ul class="navigation-list">
+
+            <li>
+                <a th:href="@{/dashboard}" class="nav-link">
+                    Dashboard
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/projects}" class="nav-link">
+                    Projekter
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/employees}" class="nav-link">
+                    Medarbejdere
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/resources}" class="nav-link">
+                    Ressourcer
+                </a>
+            </li>
+
+        </ul>
+
+    </nav>
+
+</aside>
+
+</body>
+</html>
