@@ -26,63 +26,60 @@ public class EmployeeService {
         return employeeRepository.findAll();
     }
 
-    // Henter én medarbejder ud fra id
+    // Henter en bestemt medarbejder ud fra et ID
     public Employee getEmployee(int id) {
         return employeeRepository.findById(id);
     }
 
-    // Opretter en medarbejder, hvis oplysningerne er gyldige
+    // Metode til at oprette en mearbejder, hvis ikke gyldigt, vil der kastes exceptions
     public void createEmployee(Employee employee) {
 
-        // privat metode som tjekker gyldigt navn og e-mail, før det gemmes i databasen
+        // tjekker gyldigt input, ellers kastes en fejlbesked
         validate(employee);
         employeeRepository.create(employee);
     }
 
-
     public void updateEmployee(Employee employee) {
 
-        // privat metode som tjekker gyldigt navn og e-mail, før det gemmes i databasen
+        // tjekker gyldigt input, ellers kastes en fejlbesked
         validate(employee);
         employeeRepository.update(employee);
     }
 
-    // Sletter en medarbejder ?tildelinger slettes med, hvis databasen har ON DELETE CASCADE?
+    // Sletter en medarbejder medarbejder... tildeling vil også slettes, hvis databasen har ON DELETE CASCADE?
     public void deleteEmployee(int id) {
         employeeRepository.delete(id);
     }
 
-
-    /// Giver en medarbejder en kompetence, hvis hun ikke allerede har den.
+    // Giver en medarbejder en kompetence, hvis hun ikke allerede har den.
     public void addCompetence(int employeeId, int competenceId) {
-
-        // Smider en fejlbesked om medarbejderen har allerede kompetencen, så undgår systemet at vise dubletter)
+        // smider en fejlbesked om medarbejderen allerede har en kompetence . så vil database undgå at have dubletter
         if (hasCompetence(employeeId, competenceId)) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
         employeeRepository.addCompetence(employeeId, competenceId);
     }
 
-    ///Fjerner en kompetence fra en medarbejder
+    // metode til at fjerne kompentencer fra en medarbejder hvis man har den ellers bliver der kastet en fejlbesked.
     public void removeCompetence(int employeeId, int competenceId) {
-        // Smider en fejlbesked hvis kompetencer der ønskes at bliver fjernet ikke er tildelt medarbejderen
-
+        if (!hasCompetence(employeeId, competenceId)) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - Medarbejder har ikke denne kompetence");
+        }
         employeeRepository.removeCompetence(employeeId, competenceId);
     }
 
+    // private hjælpemetoder
 
-    /// Tjekker, at navn og e-mail er udfyldt, og at e-mailen ikke tilhører en anden medarbejder.
+    // Tjekker, at navn og e-mail er udfyldt, og at e-mailen ikke tilhører en anden medarbejder.
     private void validate(Employee employee) {
         if (employee.getName() == null || employee.getName().isBlank()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalidName");
         }
-
         if (employee.getEmail() == null || employee.getEmail().isBlank()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalidEmail");
         }
-
         if (emailUsedByAnother(employee)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - UsedEmail");
         }
     }
 
@@ -90,8 +87,10 @@ public class EmployeeService {
     // Ved oprettelse af en ny medarbejder har man id'et 0, derfor er ingen "sig selv".)
     private boolean emailUsedByAnother(Employee employee) {
         for (Employee existing : employeeRepository.findAll()) {
-            // Spring "os selv" over, så man må beholde sin egen e-mail, og sammenlign den email med allerede eksisterende emails i databasen
-            if (existing.getId() != employee.getId() && existing.getEmail().equalsIgnoreCase(employee.getEmail())) {
+            boolean isSameEmployee = existing.getId() == employee.getId();
+            String existingEmail = existing.getEmail();
+
+            if (!isSameEmployee && existingEmail != null && existingEmail.equalsIgnoreCase(employee.getEmail())) {
                 return true;
             }
         }

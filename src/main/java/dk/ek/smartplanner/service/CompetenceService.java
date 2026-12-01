@@ -11,28 +11,32 @@ import java.util.List;
 public class CompetenceService {
 
     // Repositoryet er serviceklassens adgang til databasen
+
     private final CompetenceRepository competenceRepository;
 
-    public CompetenceService(CompetenceRepository competenceRepository) {
-        this.competenceRepository = competenceRepository;
-    }
+        public CompetenceService(CompetenceRepository competenceRepository){
+            this.competenceRepository = competenceRepository;
+        }
 
     // viser alle oprettede kompetencer
-    public List<Competence> getAllCompetences() {
-        return competenceRepository.findAll();
+    public List<Competence> getAllCompetence(){
+            return competenceRepository.findAll();
     }
     // metode til at oprette en ny kompetence.
-    public void createCompetence(Competence competence) {
-        String name = competence.getName();
+    public void createCompetence(Competence competence){
+            String name = competence.getName();
+
 
         // Smider en fejlbesked hvis man ikke udfylder navnet
-        if (name == null || name.isBlank()) {
+        if (name == null || name.isBlank()){
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
+
         // Smider en fejlbesked hvis man opretter et allerede eksisterende kompetence
-        if (nameExists(name)) {
+        if (nameExists(name)){
             throw new IllegalArgumentException("CUSTOM EXCEPTION");
         }
+
 
         // Hvis begge tjek er gyldige, oprettes kompetencen
         competenceRepository.create(competence);
@@ -43,6 +47,7 @@ public class CompetenceService {
 
     /// Tjekker om kompetencenavnet allerede eksistere
     // Går alle kompetencer igennem og tjekker, om navnet findes
+
     private boolean nameExists(String name) {
         for (Competence existing : competenceRepository.findAll()) {
 
