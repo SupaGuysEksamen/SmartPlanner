@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Planner - Projekt detaljer</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/navigation :: header}"></div>
+
+<div class="app-layout">
+
+    <div th:replace="~{fragments/navigation :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <section class="page-header">
+
+            <div>
+
+                <a th:href="@{/projects}" class="back-link">
+                    Tilbage til projekter
+                </a>
+
+                <h1 th:text="${project.name}">
+                    Projekt navn
+                </h1>
+                <p>Projektoversigt og detaljer</p>
+
+            </div>
+
+            <div class="page-actions">
+
+                <a th:href="@{/projects/{id}/edit(id=${project.id})}"
+                   class="button button-primary">
+                    Rediger projekt
+                </a>
+
+                <form th:action="@{/projects/{id}/delete(id=${project.id})}"
+                      method="post">
+                    <button type="submit" class="button button-danger">
+                        Slet projekt
+                    </button>
+                </form>
+
+            </div>
+
+        </section>
+
+        <section class="project-information">
+
+            <h2>Projektinformationer</h2>
+
+            <div class="information-grid">
+
+                <div class="information-item">
+
+                    <span>Projektbeskrivelse</span>
+                    <p th:text="${project.description}">Projektbeskrivelse</p>
+                </div>
+
+                <div class="information-item">
+                    <span>Status</span>
+                    <p th:text="${project.status}">PLANNED</p>
+                </div>
+
+                <div class="information-item">
+                    <span>Startdato</span>
+                    <p th:text="${project.startDate}">Startdato</p>
+                </div>
+
+                <div class="information-item">
+                    <span>Slutdato</span>
+                    <p th:text="${project.endDate}">Slutdato</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="project-managers">
+
+            <div class="section-header">
+
+                <h2>Projektansvarlige</h2>
+
+                <a th:href="@{/projects/{id}/managers(id=${project.id})}"
+                   class="button button-secondary">
+                    Administrer projektansvarlige
+                </a>
+
+            </div>
+
+            <ul class="manager-list">
+
+                <li th:each="manager : ${project.managers}"
+                    th:text="${manager.name}">
+                    Projektansvarlig
+                </li>
+
+                <li th:if="${#lists.isEmpty(project.managers)}">
+                    Ingen projektansvarlig tilknyttet.
+                </li>
+            </ul>
+
+        </section>
+
+        <section class="subprojects-section">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Underprojekter</h2>
+                    <p>Underprojekter tilknyttet dette projekt</p>
+                </div>
+
+                <a th:href="@{/projects/new(parentProjectId=${project.id})}"
+                   class="button button-primary">
+                    Opret underprojekt
+                </a>
+
+            </div>
+
+            <table class="subprojects-table">
+
+                <thead>
+                <tr>
+                    <th>Underprojekt</th>
+                    <th>Status</th>
+                    <th>Startdato</th>
+                    <th>Slutdato</th>
+                    <th>Handlinger</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <tr th:each="subproject : ${project.subprojects}">
+
+                    <td th:text="${subproject.name}">Underprojektnavn</td>
+                    <td th:text="${subproject.status}">PLANNED</td>
+                    <td th:text="${subproject.startDate}">Startdato</td>
+                    <td th:text="${subproject.endDate}">Slutdato</td>
+
+                    <td>
+                        <a th:href="@{/projects/{id}(id=${subproject.id})}">
+                            Vis
+                        </a>
+
+                        <a th:href="@{/projects/{id}/edit(id=${subproject.id})}">
+                            Rediger
+                        </a>
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(project.subprojects)}">
+                    <td colspan="5">Ingen underprojekter oprettet</td>
+                </tr>
+
+                </tbody>
+            </table>
+
+        </section>
+
+        <section class="tasks-section">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Opgaver</h2>
+                    <p>Opgaver og underopgaver tilknyttet projektet</p>
+                </div>
+
+                <a th:href="@{/tasks/new(projectId=${project.id})}"
+                   class="button button-primary">
+                    Opret opgave
+                </a>
+
+            </div>
+
+            <table class="tasks-table">
+
+                <thead>
+                <tr>
+                    <th>Opgave</th>
+                    <th>Status</th>
+                    <th>Startdato</th>
+                    <th>Slutdato</th>
+                    <th>Estimerede timer</th>
+                    <th>Handlinger</th>
+                </tr>
+                </thead>
+
+                <tbody th:each="task : ${project.tasks}"
+                       th:if="${task.parentTaskId == null}">
+
+                <tr>
+                    <td th:text="${task.name}">Opgavenavn</td>
+                    <td th:text="${task.status}">PLANNED</td>
+
+                    <td th:text="${task.startDate != null ? task.startDate : '-'}">
+                        Startdato
+                    </td>
+
+                    <td th:text="${task.endDate != null ? task.endDate : '-'}">
+                        Slutdato
+                    </td>
+
+                    <td th:text="${task.estimatedHours}">0</td>
+
+                    <td>
+                        <a th:href="@{/tasks/{id}(id=${task.id})}">Vis</a>
+                        <a th:href="@{/tasks/{id}/edit(id=${task.id})}">Rediger</a>
+                    </td>
+                </tr>
+
+                <tr th:each="subtask : ${project.tasks}"
+                    th:if="${subtask.parentTaskId == task.id}">
+
+                    <td th:text="${subtask.name}">Underopgave</td>
+                    <td th:text="${subtask.status}">PLANNED</td>
+
+                    <td th:text="${subtask.startDate != null ? subtask.startDate : '-'}">
+                        Startdato
+                    </td>
+
+                    <td th:text="${subtask.endDate != null ? subtask.endDate : '-'}">
+                        Slutdato
+                    </td>
+
+                    <td th:text="${subtask.estimatedHours}">0</td>
+
+                    <td>
+                        <a th:href="@{/tasks/{id}(id=${subtask.id})}">Vis</a>
+                        <a th:href="@{/tasks/{id}/edit(id=${subtask.id})}">Rediger</a>
+                    </td>
+                </tr>
+
+                </tbody>
+
+                <tbody th:if="${#lists.isEmpty(project.tasks)}">
+                <tr>
+                    <td colspan="6">Ingen opgaver oprettet</td>
+                </tr>
+                </tbody>
+
+            </table>
+
+        </section>
+
+        <section class="employee-allocation-section">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Medarbejderfordeling</h2>
+                    <p>Medarbejdere og deres tilknyttede opgaver</p>
+                </div>
+
+                <a th:href="@{/projects/{id}/assignments(id=${project.id})}"
+                   class="button button-secondary">
+                    Administrer ressourcer
+                </a>
+
+            </div>
+
+            <table class="employee-allocation-table">
+
+                <thead>
+
+                <tr>
+
+                    <th>Opgave</th>
+                    <th>Medarbejder</th>
+                    <th>Tildelte timer</th>
+
+                </tr>
+
+                </thead>
+
+                <tbody th:each="task : ${project.tasks}">
+
+                <tr th:each="assignment : ${task.assignments}">
+
+                    <td th:text="${task.name}">
+                        Opgave
+                    </td>
+
+                    <td th:text="${assignment.employee.name}">
+                        Medarbejder
+                    </td>
+
+                    <td th:text="${assignment.allocatedHours}">
+                        0
+                    </td>
+
+                </tr>
+
+                </tbody>
+
+                <tbody th:if="${#lists.isEmpty(project.tasks)}">
+                <tr>
+                    <td colspan="3">
+                        Ingen medarbejdere eller opgaver at vise.
+                    </td>
+                </tr>
+                </tbody>
+
+            </table>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>
