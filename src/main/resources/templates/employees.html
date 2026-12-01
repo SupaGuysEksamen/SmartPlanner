@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Planner - Medarbejdere</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/navigation :: header}"></div>
+
+<div class="app-layout">
+
+    <div th:replace="~{fragments/navigation :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <section class="page-header">
+
+            <div>
+                <h1>Medarbejdere</h1>
+                <p>Oversigt over virksomhedens medarbejdere</p>
+            </div>
+
+            <div class="page-actions">
+                <a th:href="@{/emplyees/new}"
+                   class="button button-primary">
+                    Opret medarbejder
+                </a>
+            </div>
+
+        </section>
+
+        <section class="employees-section">
+
+            <div class="section-header">
+
+                <div>
+
+                    <h2>Medarbejderoversigt</h2>
+                    <p>Se og administrer medarbejdere</p>
+
+                </div>
+
+            </div>
+
+            <div class="search-filter">
+
+                <input type="text"
+                       placeholder="Søg efter medarbejder..."
+                       name="search">
+
+                <select name="competence">
+
+                    <option value="">Alle kompetencer</option>
+                    <option value="">Udvikling</option>
+                    <option value="">Design</option>
+                    <option value="">Projektledelse</option>
+
+                </select>
+
+            </div>
+
+            <table class="employees-table">
+
+                <thead>
+
+                <tr>
+                    <th>Navn</th>
+                    <th>E-mail</th>
+                    <th>Kompetencer</th>
+                    <th>Handlinger</th>
+                </tr>
+
+                </thead>
+
+                <tbody>
+
+                <tr th:each="employee : ${employees}">
+
+                    <td th:text="${employee.name}">
+                        Medarbejdernavn
+                    </td>
+
+                    <td th:text="${employee.email}">
+                        Medarbejder@email.dk
+                    </td>
+
+                    <td>
+
+                        <span th:each="competence : ${employee.competences}"
+                              th:text="${competence.name}">
+                            Kompetence
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <a th:href="@{/employees/{id}(id=${employee.ed})}">
+                            Vis
+                        </a>
+
+                        <a th:href="@{/employees/{id}/edit(id=${employee.id})}">
+                            Rediger
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(employees)}">
+                    <td colspan="4">
+                        Ingen medarbejdere oprettet.
+                    </td>
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>
