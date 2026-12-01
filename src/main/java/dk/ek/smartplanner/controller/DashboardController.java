@@ -1,4 +1,39 @@
 package dk.ek.smartplanner.controller;
 
+import dk.ek.smartplanner.model.User;
+import dk.ek.smartplanner.service.DashboardService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+
 public class DashboardController {
+
+    private static final String SESSION_USER = "user";
+
+    private final DashboardService dashboardService;
+
+    public DashboardController(DashboardSerivce dashboardSerivce) {
+        this.dashboardService = dashboardSerivce;
+    }
+
+    private User getLoggedInUser(HttpSession session) {
+        return (User) session.getAttribute(SESSION_USER);
+    }
+
+    @GetMapping("/projects/{id}/dashboard")
+    public String showDashboard(@PathVariable int id, HttpSession session, Model model){
+
+        User user = getLoggedInUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        model.addAttribute("totalHours", dashboardService.calculateTotalHours(id, user.getId()));
+        model.addAttribute("dailyHoursNeeded", dashboardService.calculateDailyHoursNeeded(id, user.getId()));
+        model.addAttribute("workloadPerEmployee", dashboardService.calculateWorkloadPerEmployee(id, user.getId()));
+        model.addAttribute("workloadPerCompetence", dashboardService.calculateWorkloadPerCompetence(id, user.getId()));
+        model.addAttribute("projectStatus", dashboardService.getProjectStatus(id. user.getId()));
+
+        return "dashboard";
+    }
 }
