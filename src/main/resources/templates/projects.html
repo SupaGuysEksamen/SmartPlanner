@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Planner - Projekter</title>
+</head>
+<body th:with="activePage='projects'">
+
+<div th:replace="~{fragments/navigation :: header}"></div>
+
+<div class="app-layout">
+
+    <div th:replace="~{fragments/navigation :: sidebar}"></div>
+
+    <main class="main-content">
+
+    <section class="page-header">
+
+        <div>
+            <h1>Projekter</h1>
+            <p>Oversigt over alle projekter</p>
+
+        </div>
+
+        <a th:href="@{/projects/new}" class="button button-primary">
+            + Opret projekt
+        </a>
+
+    </section>
+
+    <section class="project-filters">
+
+        <form th:action="@{/projects}" method="get">
+
+            <div class="search-group">
+
+                <label for="search"> Søg efter projekt</label>
+
+                <input
+                    type="search"
+                    id="search"
+                    name="search"
+                    placeholder="Søg efter projekt..."
+                    th:value="${searchTerm}">
+
+            </div>
+
+            <div class="filter-group">
+
+                <label for="status">Status</label>
+
+                <select id="status" name="status">
+
+                    <option value=""
+                            th:selected="${selectedStatus == null or selectedStatus == ''}">
+                        Alle statusser
+                    </option>
+
+                    <option value="PLANNED"
+                            th:selected="${selectedStatus == 'PLANNED'}">
+                        Planlagt
+                    </option>
+
+                    <option value="IN_PROGRESS"
+                            th:selected="${selectedStatus == 'IN_PROGRESS'}">
+                        Igangværende
+                    </option>
+
+                    <option value="COMPLETED"
+                            th:selected="${selectedStatus == 'COMPLETED'}">
+                        Afsluttet
+                    </option>
+
+                </select>
+
+            </div>
+
+            <button type="submit">Søg</button>
+
+        </form>
+
+    </section>
+
+    <section class="project-table">
+
+        <h2>Alle projekter</h2>
+
+        <table class="project-table">
+
+            <thead>
+
+            <tr>
+                <th>Projekt</th>
+                <th>Status</th>
+                <th>Startdato</th>
+                <th>Slutdato</th>
+                <th>Handlinger</th>
+            </tr>
+
+            </thead>
+
+            <tbody>
+
+            <tr th:each="project : ${projects}">
+
+                <td th:text="${project.name}"></td>
+
+                <td th:text="${project.status}"></td>
+
+                <td th:text="${project.startDate != null ? project.startDate : '-'}"></td>
+
+                <td th:text="${project.endDate != null ? project.endDate : '-'}"></td>
+
+                <td>
+
+                    <a th:href="@{/projects/{id}(id=${project.id})}"
+                       aria-label="Vis projekt">
+                        Vis
+                    </a>
+
+                    <a th:href="@{/projects/{id}/edit(id=${project.id})}"
+                       aria-label="Rediger projekt">
+                        Rediger
+                    </a>
+
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(projects)}">
+                <td colspan="5">
+                    Ingen projekter at vise.
+                </td>
+            </tr>
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+    <nav class="pagination"
+         aria-label="Sideinddeling"
+         th:if="${totalPages != null and totalPages > 1}">
+
+        <a th:if="${pageNumber > 0}"
+           th:href="@{/projects(page=${pageNumber - 1}, search=${searchTerm}, status=${selectedStatus})}">
+            Forrige
+        </a>
+
+        <span>
+            Side <span th:text="${pageNumber + 1}"></span>
+            af <span th:text="${totalPages}"></span>
+        </span>
+
+        <a th:if="${pageNumber + 1 < totalPages}"
+           th:href="@{/projects(page=${pageNumber + 1}, search=${searchTerm}, status=${selectedStatus})}">
+            Næste
+        </a>
+
+    </nav>
+
+    </main>
+
+</div>
+
+</body>
+</html>
