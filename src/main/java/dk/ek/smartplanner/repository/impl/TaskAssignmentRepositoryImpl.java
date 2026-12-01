@@ -16,7 +16,7 @@ private final JdbcTemplate jdbcTemplate;
 public TaskAssignmentRepositoryImpl (JdbcTemplate jdbcTemplate) {this.jdbcTemplate = jdbcTemplate;}
 
     public void create(TaskAssignment assignment) {
-    String sql = "INSERT INTO assigment (task_id, employee_id, allocated_hours VALUES (?,?,?) ";
+    String sql = "INSERT INTO task_assignment (task_id, employee_id, allocated_hours) VALUES (?,?,?) ";
 
     jdbcTemplate.update(sql,assignment.getTaskId(),assignment.getEmployeeId(),assignment.getAllocatedHours());
     }
@@ -43,5 +43,11 @@ public TaskAssignmentRepositoryImpl (JdbcTemplate jdbcTemplate) {this.jdbcTempla
     String sql = "SELECT * FROM task_assignment WHERE employee_id = ?";
 
     return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(TaskAssignment.class), employeeId);
+    }
+
+    public List<TaskAssignment> findAll() {
+    String sql = "SELECT * FROM task_assignment";
+
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(TaskAssignment.class));
     }
 }

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Planner - Ressourcer</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/navigation :: header}"></div>
+
+<div class="app-layout">
+
+    <div th:replace="~{fragments/navigation :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <section class="page-header">
+
+            <div>
+
+                <h1>Ressourcer</h1>
+                <p>Overblik over medarbejdernes opgaver</p>
+
+            </div>
+
+        </section>
+
+        <section class="resources-section">
+
+            <div class="section-header">
+
+                <div>
+
+                    <h2>Ressourceoversigt</h2>
+                    <p>Medarbejdernes tilknytning til projekter og opgaver</p>
+
+                </div>
+
+            </div>
+
+            <table class="resources-table">
+
+                <thead>
+
+                <tr>
+                    <th>Medarbejder</th>
+                    <th>Projekt</th>
+                    <th>Opgave</th>
+                    <th>Tildelte timer</th>
+                </tr>
+
+                </thead>
+
+                <tbody>
+
+                <tr th:each="assignment : ${assignments}">
+
+                    <td th:text="${assignment.employee.name}">
+                        Medarbejder
+                    </td>
+
+                    <td th:text="${assignment.project.name}">
+                        Projekt
+                    </td>
+
+                    <td th:text="${assignment.task.name}">
+                        Opgave
+                    </td>
+
+                    <td th:text="${assignment.allocatedHours}">
+                        0
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(assignments)}">
+                    <td colspan="4">
+                        Ingen medarbejdere er tilknyttet opgaver.
+                    </td>
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

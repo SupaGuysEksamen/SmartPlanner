@@ -15,4 +15,6 @@ public interface TaskAssignmentRepository {
     List<TaskAssignment> findByEmployeeId(int employeeId);
 
     void delete(int taskId, int employeeId);
+
+    List<TaskAssignment> findAll();
 }
