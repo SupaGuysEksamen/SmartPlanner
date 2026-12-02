@@ -7,106 +7,136 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class ProjectService {
+public class ProjectService{
 
+    //initialiserere adgangen til databasen
     private final ProjectRepository projectRepository;
 
-    public ProjectService(ProjectRepository projectRepository) {
+    // Kontruktør
+    public ProjectService(ProjectRepository projectRepository){
         this.projectRepository = projectRepository;
     }
 
-    // oprettelse, håndtering af Projekter og delprojekter
 
-    /// Opretter et projekt. Har det en forælder, bliver det til et delprojekt.
-    public void createProject(Project project, int requesterId) {
+    /// Håndtering af projekter
+
+    // Oprettelse af et projekt, hvis projektet har en forældre oprettes et delprojekt.
+    public void createProject(Project project, int requesterId){
+
+        //private metode (validerer projekt basis information er korrekt og ikke giver fejl)
         validate(project);
 
-        if (project.getParentProjectId() == null) {
-            // Hovedprojekt: den, der opretter det, bliver medlem
+        //hvis parentprojectId er null, oprettes et hovedprojekt
+        if (project.getParentProjectId() == null){
             projectRepository.create(project);
             projectRepository.addUser(project.getId(), requesterId);
+
+        // Ellsers - hvis projektet som skal oprettes har et forældre Id, oprettes et delprojekt
         } else {
-            // Delprojekt: brugeren skal have adgang til forælderen
+            // private metode (tjekker adgangen til forældreprojektet
             checkAccess(project.getParentProjectId(), requesterId);
             projectRepository.create(project);
         }
     }
 
-    /// Viser den brugerens hovedprojekter - forside.
-    public List<Project> getProjects(int requesterId) {
+    // henter/viser alle brugerens hovedprojekter
+    public List<Project> getProjects(int requesterId){
         return projectRepository.findTopLevelByUserId(requesterId);
     }
 
-    public Project getProject(int projectId, int requesterId) {
+    // henter/viser et hovedprojekt med et Id
+    public Project getProject( int projectId, int requesterId){
+
+        //private metode (tjekker adgangen)
         checkAccess(projectId, requesterId);
         return projectRepository.findById(projectId);
     }
+    // henter et delprojekts vha. Id'et
+    public List<Project> getSubProject( int parentProjectId, int requesterId){
 
-    public List<Project> getSubProjects(int parentProjectId, int requesterId) {
+        //privat
         checkAccess(parentProjectId, requesterId);
         return projectRepository.findByParentProjectId(parentProjectId);
     }
 
-    public void updateProject(Project project, int requesterId) {
-        checkAccess(project.getId(), requesterId);
+    // opdatere et projekt/delprojekt - uden det ændre projektets placering til en forældre eller som hovedprojekt.
+    public void updateProject(Project project, int requesterId){
+        // to private metoder (validere projekt input og tjekker adgangen af brugeren)
+        checkAccess(project.getId(),requesterId);
         validate(project);
 
-        // Forælderen kan ikke ændres her. Så kan et projekt aldrig blive sin egen forælder.
-        Project existing = projectRepository.findById(project.getId());
+        Project existing = ProjectRepository.findById(project.getId());
         project.setParentProjectId(existing.getParentProjectId());
 
         projectRepository.update(project);
     }
 
-    /// Sletter projektet. Delprojekter og opgaver slettes med (ON DELETE CASCADE i databasen).
-    public void deleteProject(int projectId, int requesterId) {
+    // slette et projekt og delprojekt
+    public void deleteProject(int projectId, int requesterId){
+
+        //private metode
         checkAccess(projectId, requesterId);
         projectRepository.delete(projectId);
     }
 
-    //  Medlemslogik til projekter
 
-    /// Giver en bruger adgang til et hovedprojekt og alt under det
-    public void addMember(int projectId, int userId, int requesterId) {
+    ///Håndtering af medarbejdere ift projekter
+
+    // tilføje en medarbejder til et hovedprojekt
+    public void addMember(int projectId, int userId, int requesterId){
+
+        //private metode
         checkAccess(projectId, requesterId);
         requireTopLevel(projectId);
 
-        if (isMember(projectId, userId)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+        // if statement for at tjekke om medarbejderen allerede er en del af projektet, hvis ja så en fejlbesked
+        if (isMember(projectId, userId)){
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - allerede en del af projektet");
         }
-        projectRepository.addUser(projectId, userId);
+
+        projectRepository.addUser(projectId,userId);
     }
-    /// Fjerner en brugers adgang til hovedprojektet og til alt under
-    public void removeMember(int projectId, int userId, int requesterId) {
+
+    // fjerner en medarbejder fr et projekt
+    public void removeMember(int projectId, int userId, int requesterId){
+
+        // private metoder
         checkAccess(projectId, requesterId);
         requireTopLevel(projectId);
         projectRepository.removeUser(projectId, userId);
     }
 
-    //  private hjælpemetoder
+    /// private metoder
 
-    /// Tjekker, at navnet er udfyldt, og at slutdatoen ikke ligger før startdatoen
-    private void validate(Project project) {
-        if (project.getName() == null || project.getName().isBlank()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+    //Tjekker om navn er udfyldt og slutdato er efter startdato
+    private void validate(Project project){
+
+        if (project.getName() == null || project.getName().isBlank()){
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid projectname");
         }
+
         if (project.getStartDate() != null && project.getEndDate() != null
-                && project.getEndDate().isBefore(project.getStartDate())) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+                && project.getEndDate().isBefore(project.getStartDate())){
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid deadline - must be after startdate");
         }
     }
 
-    /// Finder hovedprojektet ved at gå op gennem forældrene
-    private Project findTopLevelProject(int projectId) {
-        Project project = projectRepository.findById(projectId);
+
+    //finder hovedprojektet ved at gå op gennem delprojekter indtil der ikke er en forældre tilbage
+    private Project findTopLevelProject(int projectId){
+
+        Project project = ProjectRepository.findById(projectId);
+
         while (project.getParentProjectId() != null) {
-            project = projectRepository.findById(project.getParentProjectId());
+            project = ProjectRepository.findById(project.getParentProjectId());
         }
         return project;
     }
 
-    /// Tjekker om brugeren er medlem af dette hovedprojekt
+
+    // Tjekker om brugeren er en del af hovedprojektet
     private boolean isMember(int topLevelProjectId, int userId) {
+
         for (Project project : projectRepository.findTopLevelByUserId(userId)) {
             if (project.getId() == topLevelProjectId) {
                 return true;
@@ -115,19 +145,21 @@ public class ProjectService {
         return false;
     }
 
-    /// Tjekker om brugeren har adgang, = kun hvis brugeren er medlem af projektets hovedprojekt
-    private void checkAccess(int projectId, int requesterId) {
+    // tjekker om brugeren har adgang, tjekker om adgangen er til hovedprojektet
+    private void checkAccess(int projectId, int requesterId){
         Project topLevel = findTopLevelProject(projectId);
-        if (!isMember(topLevel.getId(), requesterId)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+
+        if(isMember(topLevel.getId(), requesterId)) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - du er ikke en del af projektet");
         }
     }
 
-    /// Medlemmer styres kun på hovedprojektet.
-    private void requireTopLevel(int projectId) {
+    // projektet medlemmer kan kun styres på hovedprojektet
+    private void requireTopLevel(int projectId){
         Project project = projectRepository.findById(projectId);
+
         if (project.getParentProjectId() != null) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - Projektet er ikke hovedprojektet");
         }
     }
 }

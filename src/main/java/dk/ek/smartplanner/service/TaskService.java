@@ -15,39 +15,38 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
-public class TaskService {
-
+public class TaskService{
     private final TaskRepository taskRepository;
     private final TaskAssignmentRepository taskAssignmentRepository;
     private final ProjectRepository projectRepository;
 
-    public TaskService(TaskRepository taskRepository, TaskAssignmentRepository taskAssignmentRepository, ProjectRepository projectRepository) {
-
-        this.taskRepository = TaskRepository;
+    public TaskService(TaskRepository taskRepository, TaskAssignmentRepository taskAssignmentRepository, ProjectRepository projectRepository ){
+        this.taskRepository = taskRepository;
         this.taskAssignmentRepository = taskAssignmentRepository;
         this.projectRepository = projectRepository;
     }
 
-    // oprettelse, håndtering af opgaver og delopgaver
+    // oprettelse af en opgave eller delopgave
+    public void createTask (Task task, int requesterId){
 
-    ///Oprettelse af opgave - hvis den har en forælder, oprettes en delopgave
-    public void AddTask(Task task, int requesterId) {
-        checkAcces(task.getProjectId(), requesterId);
+        // private metoder
+        checkAccess(task.getProjectId(), requesterId);
         validate(task);
 
         if (task.getParentTaskId() != null) {
-            Task parent = taskRepository.findById(task.getParentTaskId());
+            Task parent = taskRepository.findByParentTaskId(task.getParentTaskId());
 
-            // En delopgave skal høre til samme projekt som sin forælder
-            if (parent.getProjectId() != task.getProjectId()) {
-                throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            if (parent.getProjectId() != task.getProjectId()){
+                throw new IllegalArgumentException("CUSTOM EXCEPTION - delopgaven skal høre til hovedopgaven ");
             }
         }
         taskRepository.create(task);
     }
 
-    /// Projektets hovedopgaver
-    public List<Task> getTasksByProject(int projectId, int requesterId) {
+    // finder/viser alle hovedopgaver inden for et projekt
+    public List<Task> getTaskByProject(int projectId, int requesterId){
+
+        //privat metode
         checkAccess(projectId, requesterId);
 
         List<Task> mainTasks = new ArrayList<>();
@@ -58,133 +57,133 @@ public class TaskService {
         }
         return mainTasks;
     }
-    /// Delopgaver hentes og vises med getSubTasks
-    public List<Task> getSubTasks(int parentTaskId, int requesterId) {
+
+    //henter alle delopgaver til en hovedopgave
+    public List<Task> getSubTasks(int parentTaskId, int requesterId){
+        //privat metode
         checkAccessToTask(parentTaskId, requesterId);
+
         return taskRepository.findByParentTaskId(parentTaskId);
     }
 
-    /// opdater opgaver og eller delopgaver
-    public void updateTask(Task task, int requesterId) {
+    // opdatere en opgave eller delopgave uden der bliver flyttet rundt i dens placering.
+    public void updateTask( Task task, int requesterId){
+
+        //private metoder
         checkAccessToTask(task.getId(), requesterId);
         validate(task);
 
-        // Projekt og forælder kan ikke ændres her. Så kan en opgave aldrig blive sin egen forælder.
         Task existing = taskRepository.findById(task.getId());
         task.setProjectId(existing.getProjectId());
         task.setParentTaskId(existing.getParentTaskId());
 
+        //opdatere enten hovedopgaven eller delopgaven, hvis adgangen og det ændret er godkendt
         taskRepository.update(task);
     }
-    /// Sletter opgaven. Delopgaver og tildelinger slettes med (ON DELETE CASCADE i databasen).
-    public void deleteTask(int taskId, int requesterId) {
+
+    // slette en opgave - alt under en opgave slettes også via DELETE ON CASCADE i sql
+    public void deleteTask(int taskId, int requesterId){
+        //privat metode
         checkAccessToTask(taskId, requesterId);
+
+        // sletter opgave hvis adgangen er godkendt
         taskRepository.delete(taskId);
     }
 
-    // Opgavetildeling til medarbejdere
+    // tildeler en opgave til en medarbejdere
+    public void AssignToEmployee(int taskId, int employeeId, BigDecimal allocatedHours, int requesterId){
 
-    /// Tildeler en medarbejder en opgave med et antal timer.
-    public void assignToEmployee(int taskId, int employeeId, BigDecimal allocatedHours, int requesterId) {
+        //privat metode
         checkAccessToTask(taskId, requesterId);
 
-        if (allocatedHours == null || allocatedHours.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
-        }
-        // Regel: tildeling sker på det nederste niveau, så timerne ikke tælles dobbelt
-        if (!taskRepository.findByParentTaskId(taskId).isEmpty()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
-        }
-        if (isAssigned(taskId, employeeId)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+        if (allocatedHours == null || allocatedHours.compareTo(BigDecimal.ZERO) <= 0){
+            throw new IllegalArgumentException(" CE - tildelte timer skal være mere end 0");
         }
 
-        taskAssignmentRepository.create(new TaskAssignment(taskId, employeeId, allocatedHours));
+        if (!taskRepository.findByParentTaskId(taskId).isEmpty()){
+            throw new IllegalArgumentException (" CE - du kan ikke tildele timer på enopgave hvis opgaven har delopgaver");
+        }
+
+        //privat metode
+        if (isAssigned(taskId, employeeId)){
+            throw new IllegalArgumentException("CE - medarbejderen har tildelt denne opgave");
+        }
+
+        taskAssignmentRepository.create( new TaskAssignment(taskId, employeeId, allocatedHours));
     }
+    // fjerner en oåpgave fra en medarbejdere
+    public void removeFromEmployee( int taskId, int employeeId, int requesterId){
+        //privat metode
+        checkAccessToTask(taskId(), requesterId);
 
-    ///Fjerner en medarbejder fra en given opgave hertil også meaarbejderens timer
-    public void removeFromEmployee(int taskId, int employeeId, int requesterId) {
-        checkAccessToTask(taskId, requesterId);
         taskAssignmentRepository.delete(taskId, employeeId);
     }
 
-    public List<TaskAssignment> getAssignments(int taskId) {
+    //henter og viser tildelinger til en opgave
+    public List<TaskAssignment> getAssignments(int taskId){
         return taskAssignmentRepository.findByTaskId(taskId);
     }
 
-    // Estimeringloggiken af opgaver og delopgaver
-
-    /// Har opgaven delopgaver, er timerne summen af delopgavernes. Ellers er det opgavens eget estimat.
-    public BigDecimal getEffectiveHours(Task task) {
-        List<Task> subTasks = taskRepository.findByParentTaskId(task.getId());
-
-        if (subTasks.isEmpty()) {
-            return ownHours(task);
+    public BigDecimal getTotalHours(Task task){
+        if (getSubTasks.isEmpty()){
+            //privat metode
+            return ownHours;
         }
-
         BigDecimal sum = BigDecimal.ZERO;
         for (Task subTask : subTasks) {
-            sum = sum.add(getEffectiveHours(subTask));   // hver delopgave spørger igen om sine delopgaver
+            sum = sum.add(getTotalHours(subTask));
         }
         return sum;
     }
 
-    // private hjælpemetoder
+    /// Private hjælpemetoder
 
-    /// Opgavens eget estimat. Er det tomt, regnes det som 0.
-    private BigDecimal ownHours(Task task) {
-        if (task.getEstimatedHours() == null) {
+    //returner opgavens egne estimerede timer eller 0 hvis estimatet er null
+    private BigDecimal ownHours(Task task){
+        if (task.getEstimatedHours() == null){
             return BigDecimal.ZERO;
         }
         return task.getEstimatedHours();
     }
 
-    /// Tjekker navn, estimat og datoer.
-    private void validate(Task task) {
-        if (task.getName() == null || task.getName().isBlank()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+    // tjekker om at opgave navnet og/eller estimerede timer er ugydlige (negative timer)
+    private void validate(Task task){
+        if (task.getName() == null || task.getName().isBlank()){
+            throw new IllegalArgumentException("CE - navn skal udfyldes"):
         }
-        // BigDecimal sammenlignes med compareTo, ikke med < (negativt tal betyder "mindre end")
-        if (task.getEstimatedHours() != null && task.getEstimatedHours().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+        if (task.getEstimatedHours() != null && task.getEstimatedHours().compareTo(BigDecimal.ZERO) <0) {
+            throw new IllegalArgumentException ("CE - estimattimerne må ikke være negative");
         }
-        if (task.getStartDate() != null && task.getEndDate() != null
-                && task.getEndDate().isBefore(task.getStartDate())) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+        if (task.getStartDate() != null && task.getEndDate() != null && task.getEndDate().isBefore(task.getStartDate())){
+            throw new IllegalArgumentException(" CE - deadline må ikke være før startup og dato må ikke være null");
         }
     }
-
-    /// Er medarbejderen allerede tildelt opgaven?
-    private boolean isAssigned(int taskId, int employeeId) {
-        for (TaskAssignment assignment : taskAssignmentRepository.findByTaskId(taskId)) {
-            if (assignment.getEmployeeId() == employeeId) {
+    //tjekker om medarbejderen allerede er tildelt opgaven
+    private boolean isAssigned( int taskId, int employeeId){
+        for (TaskAssignment assignment : taskAssignmentRepository.findByTaskId(taskId)){
+            if (assignment.getEmployeeId() == employeeId){
                 return true;
             }
         }
         return false;
     }
-
-    /// Tjekker adgang ud fra opgavens projekt.
-    private void checkAccessToTask(int taskId, int requesterId) {
+    // tjekker om brugeren er medlem af hovedprojektet - hvis nej kastes en fejlbesked
+    private void checkAccessToTask(int taskId, int requesterId){
         Task task = taskRepository.findById(taskId);
         checkAccess(task.getProjectId(), requesterId);
     }
-
-
-    /// Tjekker om brugeren har adgang, hvis kun brugeren er medlem af projektets hovedprojekt.
     private void checkAccess(int projectId, int requesterId) {
         Project project = projectRepository.findById(projectId);
 
-        // Gå op til hovedprojektet (det uden forælder)
         while (project.getParentProjectId() != null) {
-            project = projectRepository.findById(project.getParentProjectId());
-        }
-
-        for (Project myProject : projectRepository.findTopLevelByUserId(requesterId)) {
-            if (myProject.getId() == project.getId()) {
-                return;
+            project = projectRepository.findById(project.getParentProjectId()) {
             }
+            for (Project myProject : projectRepository.findTopLevelByUserId(requesterId)) {
+                if (myProject.getId() == project.getId()) {
+                    return;
+                }
+            }
+            throw new IllegalArgumentException("CE - brugeren har ikke adgang til dette project");
         }
-        throw new IllegalArgumentException("CUSTOM EXCEPTION");
     }
 }
