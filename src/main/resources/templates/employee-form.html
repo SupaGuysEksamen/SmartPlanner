@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"
+    <title>Smart Planner - Medarbejderformular</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/navigation :: header}"></div>
+
+<div class="app-layout">
+
+    <div th:replace="~{fragments/navigation :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <section class="page-header">
+
+            <div>
+
+                <a th:href="@{&employees}" class="back-link">
+                    Tilbage til medarbejdere
+                </a>
+
+                <h1 th:if="${employee.id == 0}">
+                    Opret medarbejder
+                </h1>
+
+                <h1 th:if="${employee.id != 0}">
+                    Rediger medarbejder
+                </h1>
+
+                <p>Udfyld medarbejderens informationer</p>
+
+            </div>
+
+        </section>
+
+        <section class="form-section">
+
+            <form th:object="${employee}"
+                  th:action="@{${employee.id == 0 ? '/employees' : '/employees' + employee.id + '/edit'}}"
+                  method="post">
+
+                <div class="form-group">
+
+                    <label for="name">Navn</label>
+
+                    <input type="text"
+                           id="name"
+                           th:field="*{name}"
+                           placeholder="Indtast medarbejderens navn"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="email">E-mail</label>
+
+                    <input type="email"
+                           id="email"
+                           th:field="*{email}"
+                           placeholder="Indtast medarbejderens e-mail"
+                           required>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label>Kompetencer</label>
+
+                    <div th:each="competence : ${competences}">
+
+                        <label>
+                            <input type="checkbox"
+                                   name="competenceIds"
+                                   th:value="${compentence.id}"
+                                   th:checked="${selectedCompenceIds != null and selectedCompetenceIds(competence.id)}">
+
+                            <span th:text="${competence.name}">
+                                Kompetence
+                            </span>
+                        </label>
+
+                    </div>
+
+                    <p th:if="${#lists.isEmpty(competences)}">
+                        Ingen kompetencer tilgængelige
+                    </p>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <a th:href="@{/employees}"
+                       class="button button-secondary">
+                        Annuller
+                    </a>
+
+                    <button type="submit"
+                            class="button button-primary"
+                            th:text="${employee.id == 0} ? 'Opret' : 'Gem ændringer'">
+                        Gem
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>
