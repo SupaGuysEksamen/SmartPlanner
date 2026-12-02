@@ -1,4 +1,109 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.model.Competence;
+import dk.ek.smartplanner.model.Employee;
+import dk.ek.smartplanner.repository.CompetenceRepository;
+import dk.ek.smartplanner.repository.EmployeeRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+//Servicen for medarbejdere og påsætning af kompetencer
+@Service
 public class EmployeeService {
+
+    // giver addgangen til medarbejdere/employee og kompetencer/competence i databasen
+    private final EmployeeRepository employeeRepository;
+    private final CompetenceRepository competenceRepository;
+
+    public EmployeeService(EmployeeRepository employeeRepository, CompetenceRepository competenceRepository) {
+        this.employeeRepository = employeeRepository;
+        this.competenceRepository = competenceRepository;
+    }
+
+    // Henter alle medarbejdere
+    public List<Employee> getAllEmployees() {
+        return employeeRepository.findAll();
+    }
+
+    // Henter en bestemt medarbejder ud fra et ID
+    public Employee getEmployee(int id) {
+        return employeeRepository.findById(id);
+    }
+
+    // Metode til at oprette en mearbejder, hvis ikke gyldigt, vil der kastes exceptions
+    public void createEmployee(Employee employee) {
+
+        // tjekker gyldigt input, ellers kastes en fejlbesked
+        validate(employee);
+        employeeRepository.create(employee);
+    }
+
+    public void updateEmployee(Employee employee) {
+
+        // tjekker gyldigt input, ellers kastes en fejlbesked
+        validate(employee);
+        employeeRepository.update(employee);
+    }
+
+    // Sletter en medarbejder medarbejder... tildeling vil også slettes, hvis databasen har ON DELETE CASCADE?
+    public void deleteEmployee(int id) {
+        employeeRepository.delete(id);
+    }
+
+    // Giver en medarbejder en kompetence, hvis hun ikke allerede har den.
+    public void addCompetence(int employeeId, int competenceId) {
+        // smider en fejlbesked om medarbejderen allerede har en kompetence . så vil database undgå at have dubletter
+        if (hasCompetence(employeeId, competenceId)) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+        }
+        employeeRepository.addCompetence(employeeId, competenceId);
+    }
+
+    // metode til at fjerne kompentencer fra en medarbejder hvis man har den ellers bliver der kastet en fejlbesked.
+    public void removeCompetence(int employeeId, int competenceId) {
+        if (!hasCompetence(employeeId, competenceId)) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - Medarbejder har ikke denne kompetence");
+        }
+        employeeRepository.removeCompetence(employeeId, competenceId);
+    }
+
+    // private hjælpemetoder
+
+    // Tjekker, at navn og e-mail er udfyldt, og at e-mailen ikke tilhører en anden medarbejder.
+    private void validate(Employee employee) {
+        if (employee.getName() == null || employee.getName().isBlank()) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalidName");
+        }
+        if (employee.getEmail() == null || employee.getEmail().isBlank()) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalidEmail");
+        }
+        if (emailUsedByAnother(employee)) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - UsedEmail");
+        }
+    }
+
+    // Findes e-mailen hos en anden medarbejder?
+    // Ved oprettelse af en ny medarbejder har man id'et 0, derfor er ingen "sig selv".)
+    private boolean emailUsedByAnother(Employee employee) {
+        for (Employee existing : employeeRepository.findAll()) {
+            boolean isSameEmployee = existing.getId() == employee.getId();
+            String existingEmail = existing.getEmail();
+
+            if (!isSameEmployee && existingEmail != null && existingEmail.equalsIgnoreCase(employee.getEmail())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Har medarbejderen allerede den kompetence?
+    private boolean hasCompetence(int employeeId, int competenceId) {
+        for (Competence competence : competenceRepository.findByEmployeeId(employeeId)) {
+            if (competence.getId() == competenceId) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
