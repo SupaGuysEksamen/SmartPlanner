@@ -20,9 +20,28 @@ public class EmployeeController {
 
     @GetMapping("/employees")
     public String showEmployees(Model model) {
-        model.addAttribute("employees", employeeService.getEmployees());
+        model.addAttribute("employees", employeeService.getAllEmployees());
 
         return "employees";
+    }
+    @GetMapping("/employees/new")
+    public String showCreateForm(Model model) {
+        model.addAttribute("employee", new Employee());
+        model.addAttribute("competence", competenceService.getAllCompetence());
+
+        return "employee-form";
+    }
+    @PostMapping("/employees")
+    public String createEmployee(@ModelAttribute Employee employee, Model model) {
+
+        try {
+            employeeService.createEmployee(employee);
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            model.addAttribute("competence", competenceService.getAllCompetence());
+            return "employee-form";
+        }
+        return "redirect:/employees";
     }
 
     @GetMapping("/employees/{id}")
@@ -31,48 +50,45 @@ public class EmployeeController {
         if (employee == null) {
             return "redirect:/employees";
         }
+
         model.addAttribute("employee", employee);
-        model.addAttribute("competences",competenceService.getEmployeeCompetences(id));
-        model.addAttribute("allCompetences", competenceService.getAllCompetences());
 
         return "employee-detail";
     }
-    @GetMapping("/employees/create")
-    public String showCreateForm(Model model) {
-        model.addAttribute("employee", new Employee());
+
+    @GetMapping("/employees/{id}/edit")
+    public String showEditForm(@PathVariable int id, Model model) {
+        Employee employee = employeeService.getEmployee(id);
+        if (employee == null) {
+            return "redirect:/employees";
+        }
+
+        model.addAttribute("employee", employee);
+        model.addAttribute("competence", competenceService.getAllCompetence());
 
         return "employee-form";
     }
 
     @PostMapping("/employees/{id}/edit")
-    public String updateEmployee(@PathVariable int id, @ModelAttribute Employee employee) {
+    public String updateEmployee(@PathVariable int id, @ModelAttribute Employee employee, Model model) {
 
         employee.setId(id);
 
-        employeeService.updateEmployee(employee);
-
-        return "redirect:/employees/" + id;
+        try {
+            employeeService.updateEmployee(employee);
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            model.addAttribute("competences", competenceService.getAllCompetence());
+            return "employee-form";
+        }
+        return "redirect:/employees";
     }
 
     @PostMapping("/employees/{id}/delete")
     public String deleteEmployee(@PathVariable int id) {
+
         employeeService.deleteEmployee(id);
 
         return "redirect:/employees";
-    }
-
-    @PostMapping("/employees/{id}/competenes")
-    public String addCompetence(@PathVariable int id, @RequestParam int competenceId){
-        employeeService.addCompetence(id, competenceId);
-
-        return "redirect:/employees/" + id;
-    }
-
-    @PostMapping("/employees/{id}/competences/{competenceId}/delete")
-    public String removeCompetence(@PathVariable int id, @PathVariable int competenceId) {
-
-        employeeService.removeCompetence(id, competenceId);
-
-        return "redirect:/employees/" + id;
     }
 }
