@@ -105,6 +105,16 @@
                             Rediger
                         </a>
 
+                        <form th:action="@{/employees/{id}/delete(id${employee.id})}"
+                              method="post"
+                              onsubmit="return confirm('Er du sikker på du vil slette denne medarbejder?')">
+
+                            <button type="submit" class="button button-danger">
+                                Slet medarbejder
+                            </button>
+
+                        </form>
+
                     </td>
 
                 </tr>

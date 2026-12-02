@@ -38,7 +38,8 @@
                 </a>
 
                 <form th:action="@{/projects/{id}/delete(id=${project.id})}"
-                      method="post">
+                      method="post"
+                        onsubmit="return confirm('Er du sikker på, at du vil slette dette projekt?')">
                     <button type="submit" class="button button-danger">
                         Slet projekt
                     </button>
@@ -151,6 +152,16 @@
                         <a th:href="@{/projects/{id}/edit(id=${subproject.id})}">
                             Rediger
                         </a>
+
+                        <form th:action="@{/projects/{id}/delete(id=${subproject.id})}"
+                              method="post"
+                              onsubmit="return confirm('Er du sikker på, at du vil slette dette underprojekt?')">
+
+                            <button type="submit" class="button button-danger">
+                                Slet underprojekt
+                            </button>
+                        </form>
+
                     </td>
 
                 </tr>
@@ -211,8 +222,22 @@
                     <td th:text="${task.estimatedHours}">0</td>
 
                     <td>
-                        <a th:href="@{/tasks/{id}(id=${task.id})}">Vis</a>
-                        <a th:href="@{/tasks/{id}/edit(id=${task.id})}">Rediger</a>
+                        <a th:href="@{/tasks/{id}(id=${task.id})}">
+                            Vis
+                        </a>
+                        <a th:href="@{/tasks/{id}/edit(id=${task.id})}">
+                            Rediger
+                        </a>
+
+                        <form th:action="@{/tasks/{id}/delete(id=${task.id})}"
+                              method="post"
+                              onsubmit="return confirm('Er du sikker på, at du vil slette denne opgave?')">
+
+                            <button type="submit" class="button button-danger">
+                                Slet opgave
+                            </button>
+                        </form>
+
                     </td>
                 </tr>
 
@@ -233,8 +258,22 @@
                     <td th:text="${subtask.estimatedHours}">0</td>
 
                     <td>
-                        <a th:href="@{/tasks/{id}(id=${subtask.id})}">Vis</a>
-                        <a th:href="@{/tasks/{id}/edit(id=${subtask.id})}">Rediger</a>
+                        <a th:href="@{/tasks/{id}(id=${subtask.id})}">
+                            Vis
+                        </a>
+                        <a th:href="@{/tasks/{id}/edit(id=${subtask.id})}">
+                            Rediger
+                        </a>
+
+                        <form th:action="@{/tasks/{id}/delete(id=${subtask.id})}"
+                              method="post"
+                              onsubmit="return confirm('Er du sikker på, at du vil slette denne underopgave?')">
+
+                            <button type="submit" class="button button-danger">
+                                Slet underopgave
+                            </button>
+                        </form>
+
                     </td>
                 </tr>
 
