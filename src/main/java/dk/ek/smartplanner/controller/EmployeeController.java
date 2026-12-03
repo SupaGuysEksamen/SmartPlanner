@@ -27,7 +27,7 @@ public class EmployeeController {
     @GetMapping("/employees/new")
     public String showCreateForm(Model model) {
         model.addAttribute("employee", new Employee());
-        model.addAttribute("competence", competenceService.getAllCompetence());
+        model.addAttribute("competences", competenceService.getAllCompetence());
 
         return "employee-form";
     }
@@ -38,7 +38,7 @@ public class EmployeeController {
             employeeService.createEmployee(employee);
         } catch (IllegalArgumentException e) {
             model.addAttribute("errorMessage", e.getMessage());
-            model.addAttribute("competence", competenceService.getAllCompetence());
+            model.addAttribute("competences", competenceService.getAllCompetence());
             return "employee-form";
         }
         return "redirect:/employees";
@@ -64,7 +64,7 @@ public class EmployeeController {
         }
 
         model.addAttribute("employee", employee);
-        model.addAttribute("competence", competenceService.getAllCompetence());
+        model.addAttribute("competences", competenceService.getAllCompetence());
 
         return "employee-form";
     }
