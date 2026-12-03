@@ -137,7 +137,7 @@
 
                 <tbody>
 
-                <tr th:each="subproject : ${project.subprojects}">
+                <tr th:each="subproject : ${subProjects}">
 
                     <td th:text="${subproject.name}">Underprojektnavn</td>
                     <td th:text="${subproject.status}">PLANNED</td>
@@ -166,7 +166,7 @@
 
                 </tr>
 
-                <tr th:if="${#lists.isEmpty(project.subprojects)}">
+                <tr th:if="${#lists.isEmpty(subProjects)}">
                     <td colspan="5">Ingen underprojekter oprettet</td>
                 </tr>
 
@@ -204,7 +204,7 @@
                 </tr>
                 </thead>
 
-                <tbody th:each="task : ${project.tasks}"
+                <tbody th:each="task : ${tasks}"
                        th:if="${task.parentTaskId == null}">
 
                 <tr>
@@ -241,7 +241,7 @@
                     </td>
                 </tr>
 
-                <tr th:each="subtask : ${project.tasks}"
+                <tr th:each="subtask : ${tasks}"
                     th:if="${subtask.parentTaskId == task.id}">
 
                     <td th:text="${subtask.name}">Underopgave</td>
@@ -279,7 +279,7 @@
 
                 </tbody>
 
-                <tbody th:if="${#lists.isEmpty(project.tasks)}">
+                <tbody th:if="${#lists.isEmpty(tasks)}">
                 <tr>
                     <td colspan="6">Ingen opgaver oprettet</td>
                 </tr>
@@ -339,7 +339,7 @@
 
                 </tbody>
 
-                <tbody th:if="${#lists.isEmpty(project.tasks)}">
+                <tbody th:if="${#lists.isEmpty(tasks)}">
                 <tr>
                     <td colspan="3">
                         Ingen medarbejdere eller opgaver at vise.

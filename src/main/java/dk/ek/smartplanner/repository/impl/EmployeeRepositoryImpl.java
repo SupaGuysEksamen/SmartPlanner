@@ -35,7 +35,7 @@ public class EmployeeRepositoryImpl implements EmployeeRepository {
     public void update(Employee employee) {
         String sql = "UPDATE employee SET name = ?, email = ? WHERE id = ?";
 
-        jdbcTemplate.update(sql, employee.getName(), employee.getEmail());
+        jdbcTemplate.update(sql, employee.getName(), employee.getEmail(), employee.getId());
     }
 
     public void delete(int id) {
@@ -55,8 +55,20 @@ public class EmployeeRepositoryImpl implements EmployeeRepository {
         return employees.get(0);
     }
 
+    public Employee findByEmail(String email) {
+        String sql = "SELECT * FROM employee WHERE email = ?";
+
+        List<Employee> employees = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Employee.class), email);
+
+        if (employees.isEmpty()) {
+            return null;
+        }
+
+        return employees.get(0);
+    }
+
     public List<Employee> findByCompetenceId(int competenceId){
-        String sql = "SELECCT * FROM employee WHERE id IN (SELECT employee_id FROM employee_competencce WHERE competence_id = ?";
+        String sql = "SELECT * FROM employee WHERE id IN (SELECT employee_id FROM employee_competence WHERE competence_id = ?)";
 
         return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Employee.class), competenceId);
     }

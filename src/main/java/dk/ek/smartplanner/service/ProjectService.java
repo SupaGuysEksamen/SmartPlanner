@@ -17,7 +17,6 @@ public class ProjectService{
         this.projectRepository = projectRepository;
     }
 
-
     /// Håndtering af projekter
 
     // Oprettelse af et projekt, hvis projektet har en forældre oprettes et delprojekt.
@@ -65,7 +64,7 @@ public class ProjectService{
         checkAccess(project.getId(),requesterId);
         validate(project);
 
-        Project existing = ProjectRepository.findById(project.getId());
+        Project existing = projectRepository.findById(project.getId());
         project.setParentProjectId(existing.getParentProjectId());
 
         projectRepository.update(project);
@@ -115,8 +114,15 @@ public class ProjectService{
             throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid projectname");
         }
 
-        if (project.getStartDate() != null && project.getEndDate() != null
-                && project.getEndDate().isBefore(project.getStartDate())){
+        if (project.getStartDate() == null) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - startdate is required");
+        }
+
+        if (project.getEndDate() == null) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - enddate is required");
+        }
+
+        if (project.getEndDate().isBefore(project.getStartDate())) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid deadline - must be after startdate");
         }
     }
@@ -125,10 +131,10 @@ public class ProjectService{
     //finder hovedprojektet ved at gå op gennem delprojekter indtil der ikke er en forældre tilbage
     private Project findTopLevelProject(int projectId){
 
-        Project project = ProjectRepository.findById(projectId);
+        Project project = projectRepository.findById(projectId);
 
         while (project.getParentProjectId() != null) {
-            project = ProjectRepository.findById(project.getParentProjectId());
+            project = projectRepository.findById(project.getParentProjectId());
         }
         return project;
     }
@@ -149,7 +155,7 @@ public class ProjectService{
     private void checkAccess(int projectId, int requesterId){
         Project topLevel = findTopLevelProject(projectId);
 
-        if(isMember(topLevel.getId(), requesterId)) {
+        if(!isMember(topLevel.getId(), requesterId)) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION - du er ikke en del af projektet");
         }
     }

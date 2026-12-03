@@ -6,6 +6,7 @@ import dk.ek.smartplanner.repository.CompetenceRepository;
 import dk.ek.smartplanner.repository.EmployeeRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 //Servicen for medarbejdere og påsætning af kompetencer
@@ -31,19 +32,58 @@ public class EmployeeService {
         return employeeRepository.findById(id);
     }
 
+    public List<Integer> getCompetenceIds(int employeeId) {
+
+        List<Integer> competenceIds = new ArrayList<>();
+
+        for (Competence competence : competenceRepository.findByEmployeeId(employeeId)) {
+            competenceIds.add(competence.getId());
+        }
+
+        return competenceIds;
+    }
+
+
     // Metode til at oprette en mearbejder, hvis ikke gyldigt, vil der kastes exceptions
-    public void createEmployee(Employee employee) {
+    public void createEmployee(Employee employee, List<Integer> competenceIds) {
 
         // tjekker gyldigt input, ellers kastes en fejlbesked
         validate(employee);
+
         employeeRepository.create(employee);
+
+        Employee createdEmployee = employeeRepository.findByEmail(employee.getEmail());
+
+        if (competenceIds != null) {
+            for (Integer competenceId : competenceIds) {
+                addCompetence(createdEmployee.getId(), competenceId);
+            }
+        }
     }
 
-    public void updateEmployee(Employee employee) {
+    public void updateEmployee(Employee employee, List<Integer> competenceIds) {
 
         // tjekker gyldigt input, ellers kastes en fejlbesked
         validate(employee);
         employeeRepository.update(employee);
+        List<Integer> existingCompetenceIds = getCompetenceIds(employee.getId());
+
+        //Hvis der ikke er valgt nogle kompetencer
+        if (competenceIds == null) {
+            competenceIds= new ArrayList<>();
+        }
+
+        for(Integer existingId : existingCompetenceIds) {
+            if(!competenceIds.contains(existingId)) {
+                removeCompetence(employee.getId(), existingId);
+            }
+        }
+
+        for (Integer selectedId : competenceIds) {
+            if(!existingCompetenceIds.contains(selectedId)) {
+                addCompetence(employee.getId(), selectedId);
+            }
+        }
     }
 
     // Sletter en medarbejder medarbejder... tildeling vil også slettes, hvis databasen har ON DELETE CASCADE?
@@ -51,7 +91,7 @@ public class EmployeeService {
         employeeRepository.delete(id);
     }
 
-    // Giver en medarbejder en kompetence, hvis hun ikke allerede har den.
+    // Giver en medarbejder en kompetence, hvis medarbejderen ikke allerede har den.
     public void addCompetence(int employeeId, int competenceId) {
         // smider en fejlbesked om medarbejderen allerede har en kompetence . så vil database undgå at have dubletter
         if (hasCompetence(employeeId, competenceId)) {

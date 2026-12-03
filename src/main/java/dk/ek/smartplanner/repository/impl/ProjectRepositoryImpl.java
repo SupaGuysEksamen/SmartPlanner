@@ -4,8 +4,12 @@ import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.repository.ProjectRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.List;
 
 @Repository
@@ -15,10 +19,32 @@ public class ProjectRepositoryImpl implements ProjectRepository {
 
     public ProjectRepositoryImpl (JdbcTemplate jdbcTemplate) { this.jdbcTemplate = jdbcTemplate;}
 
+    //Create løsningen er blevet lavet i samarbejde med AI, da vi havde brug for en løsning til at hente det autogenerede ID
     public void create(Project project) {
         String sql = "INSERT INTO project (name, description, start_date, end_date, status, parent_project_id) VALUES (?,?,?,?,?,?)";
 
-        jdbcTemplate.update(sql, project.getName(), project.getDescription(), project.getStartDate(), project.getEndDate(), project.getStatus(), project.getParentProjectId());
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+
+            ps.setString(1, project.getName());
+            ps.setString(2, project.getDescription());
+            ps.setObject(3, project.getStartDate());
+            ps.setObject(4, project.getEndDate());
+            ps.setString(5, project.getStatus());
+            ps.setObject(6, project.getParentProjectId());
+
+            return ps;
+        }, keyHolder);
+
+        Number generatedId = keyHolder.getKey();
+
+        if (generatedId != null) {
+            project.setId(generatedId.intValue());
+        } else {
+            throw new IllegalStateException("Kunne ikke hente projektet ID");
+        }
     }
 
     public Project findById(int id) {
@@ -32,7 +58,7 @@ public class ProjectRepositoryImpl implements ProjectRepository {
         return projects.get(0);
     }
     public void update(Project project) {
-        String sql = "UPDATE project SET name = ?, description = ?, start_date = ?, end_date = ?, status = ?, parent_project_id = ?, WHERE id = ?";
+        String sql = "UPDATE project SET name = ?, description = ?, start_date = ?, end_date = ?, status = ?, parent_project_id = ? WHERE id = ?";
 
         jdbcTemplate.update(sql, project.getName(), project.getDescription(), project.getStartDate(), project.getEndDate(), project.getStatus(), project.getParentProjectId(), project.getId());
     }
