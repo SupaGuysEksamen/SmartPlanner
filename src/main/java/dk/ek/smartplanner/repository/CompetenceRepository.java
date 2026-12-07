@@ -7,4 +7,6 @@ import java.util.List;
 public interface CompetenceRepository {
 
     List<Competence> findByEmployeeId(int employeeId);
+
+    List<Competence> findAll();
 }

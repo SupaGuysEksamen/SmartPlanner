@@ -1,5 +1,6 @@
 package dk.ek.smartplanner.controller;
 
+import java.util.List;
 import dk.ek.smartplanner.model.Employee;
 import dk.ek.smartplanner.service.CompetenceService;
 import dk.ek.smartplanner.service.EmployeeService;
@@ -32,15 +33,20 @@ public class EmployeeController {
         return "employee-form";
     }
     @PostMapping("/employees")
-    public String createEmployee(@ModelAttribute Employee employee, Model model) {
+    public String createEmployee(@ModelAttribute Employee employee, @RequestParam(required = false) List<Integer> competenceIds, Model model) {
 
         try {
-            employeeService.createEmployee(employee);
+            employeeService.createEmployee(employee, competenceIds);
+
         } catch (IllegalArgumentException e) {
+
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("competences", competenceService.getAllCompetence());
+            model.addAttribute("selectedCompetenceIds", competenceIds);
+
             return "employee-form";
         }
+
         return "redirect:/employees";
     }
 
@@ -64,21 +70,23 @@ public class EmployeeController {
         }
 
         model.addAttribute("employee", employee);
+        model.addAttribute("selectedCompetenceIds", employeeService.getCompetenceIds(id));
         model.addAttribute("competences", competenceService.getAllCompetence());
 
         return "employee-form";
     }
 
     @PostMapping("/employees/{id}/edit")
-    public String updateEmployee(@PathVariable int id, @ModelAttribute Employee employee, Model model) {
+    public String updateEmployee(@PathVariable int id, @ModelAttribute Employee employee, @RequestParam(required = false) List<Integer> competenceIds, Model model) {
 
         employee.setId(id);
 
         try {
-            employeeService.updateEmployee(employee);
+            employeeService.updateEmployee(employee, competenceIds);
         } catch (IllegalArgumentException e) {
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("competences", competenceService.getAllCompetence());
+            model.addAttribute("selectedCompetenceIds", competenceIds);
             return "employee-form";
         }
         return "redirect:/employees";

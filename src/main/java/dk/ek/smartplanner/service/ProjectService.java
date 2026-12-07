@@ -1,6 +1,7 @@
 package dk.ek.smartplanner.service;
 
 import dk.ek.smartplanner.model.Project;
+import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
 import org.springframework.stereotype.Service;
 
@@ -16,7 +17,6 @@ public class ProjectService{
     public ProjectService(ProjectRepository projectRepository){
         this.projectRepository = projectRepository;
     }
-
 
     /// Håndtering af projekter
 
@@ -65,7 +65,7 @@ public class ProjectService{
         checkAccess(project.getId(),requesterId);
         validate(project);
 
-        Project existing = ProjectRepository.findById(project.getId());
+        Project existing = projectRepository.findById(project.getId());
         project.setParentProjectId(existing.getParentProjectId());
 
         projectRepository.update(project);
@@ -115,21 +115,38 @@ public class ProjectService{
             throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid projectname");
         }
 
-        if (project.getStartDate() != null && project.getEndDate() != null
-                && project.getEndDate().isBefore(project.getStartDate())){
+        if (project.getStartDate() == null) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - startdate is required");
+        }
+
+        if (project.getEndDate() == null) {
+            throw new IllegalArgumentException("CUSTOM EXCEPTION - enddate is required");
+        }
+
+        if (project.getEndDate().isBefore(project.getStartDate())) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid deadline - must be after startdate");
         }
     }
 
 
     //finder hovedprojektet ved at gå op gennem delprojekter indtil der ikke er en forældre tilbage
-    private Project findTopLevelProject(int projectId){
+    private Project findTopLevelProject(int projectId) {
 
-        Project project = ProjectRepository.findById(projectId);
+        Project project = projectRepository.findById(projectId);
+
+        if (project == null) {
+            throw new IllegalArgumentException("Projektet findes ikke");
+        }
 
         while (project.getParentProjectId() != null) {
-            project = ProjectRepository.findById(project.getParentProjectId());
+
+            project = projectRepository.findById(project.getParentProjectId());
+
+            if (project == null) {
+                throw new IllegalArgumentException("Hovedprojektet findes ikke");
+            }
         }
+
         return project;
     }
 
@@ -149,7 +166,7 @@ public class ProjectService{
     private void checkAccess(int projectId, int requesterId){
         Project topLevel = findTopLevelProject(projectId);
 
-        if(isMember(topLevel.getId(), requesterId)) {
+        if(!isMember(topLevel.getId(), requesterId)) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION - du er ikke en del af projektet");
         }
     }
@@ -161,5 +178,13 @@ public class ProjectService{
         if (project.getParentProjectId() != null) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION - Projektet er ikke hovedprojektet");
         }
+    }
+
+    public List<User> getMembers(int projectId, int requesterId) {
+        checkAccess(projectId, requesterId);
+
+        Project topLevelProject = findTopLevelProject(projectId);
+
+        return projectRepository.findUsersByProjectId(topLevelProject.getId());
     }
 }

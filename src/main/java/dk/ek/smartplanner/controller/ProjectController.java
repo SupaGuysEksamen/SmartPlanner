@@ -2,12 +2,13 @@ package dk.ek.smartplanner.controller;
 
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.User;
+import dk.ek.smartplanner.service.ProjectService;
 import dk.ek.smartplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-//test
+
 @Controller
 public class ProjectController {
 
@@ -32,20 +33,23 @@ public class ProjectController {
             return "redirect:/login";
         }
 
-        model.addAttribute("projects", projectService.getUserProjects(user.getId()));
+        model.addAttribute("projects", projectService.getProjects(user.getId()));
 
         return "projects";
     }
 
-    @GetMapping("/projects/create")
-    public String showCreateForm(HttpSession session, Model model) {
+    @GetMapping("/projects/new")
+    public String showCreateForm(@RequestParam(required = false) Integer parentProjectId, HttpSession session, Model model) {
 
         User user = getLoggedInUser(session);
         if(user == null) {
             return "redirect:/login";
         }
 
-        model.addAttribute("project", new Project());
+        Project project = new Project();
+        project.setParentProjectId(parentProjectId);
+
+        model.addAttribute("project", project);
 
         return "project-form";
     }
@@ -59,21 +63,47 @@ public class ProjectController {
 
         projectService.createProject(project, user.getId());
 
+        if (project.getParentProjectId() != null) {
+            return "redirect:/projects/" + project.getParentProjectId();
+        }
+
         return "redirect:/projects";
     }
 
     @GetMapping("/projects/{id}")
     public String showProject(@PathVariable int id, HttpSession session, Model model) {
+
         User user = getLoggedInUser(session);
+
         if (user == null) {
             return "redirect:/login";
         }
 
-        model.addAttribute("project", project);
-        model.addAttribute("subProjects", projectService.getSubProjects(id));
-        model.addAttribute("tasks", taskService.getTasks(id));
+        Project project = projectService.getProject(id, user.getId());
 
-        return "project-detail";
+        model.addAttribute("project", project);
+        model.addAttribute("subProjects", projectService.getSubProject(id, user.getId()));
+        model.addAttribute("tasks", taskService.getTasks(id, user.getId()));
+        model.addAttribute("members", projectService.getMembers(id, user.getId()));
+        model.addAttribute("allocations", taskService.getAllocationsByProject(id, user.getId()));
+
+        return "project-details";
+    }
+
+    @GetMapping("/projects/{id}/edit")
+    public String showEditForm(@PathVariable int id, HttpSession session, Model model) {
+
+        User user = getLoggedInUser(session);
+
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        Project project = projectService.getProject(id, user.getId());
+
+        model.addAttribute("project", project);
+
+        return "project-form";
     }
 
     @PostMapping("/projects/{id}/edit")
@@ -98,33 +128,7 @@ public class ProjectController {
         }
         projectService.deleteProject(id, user.getId());
 
-        return "redirect:/projectS";
-    }
-    @GetMapping("/projects/{id}/subprojects/new")
-    public String showNewSubProjectForm(@PathVariable int id, HttpSession session, Model model) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
-
-        model.addAttribute("project", new Project());
-        model.addAttribute("parentId", id);
-
-        return "subprojects-form";
-    }
-
-    @PostMapping("/projects/{id}/subprojects")
-    public String addSubProject(@PathVariable int id, @ModelAttribute Project project, HttpSession session) {
-
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
-        project.setParentProjectId(id);
-
-        projectService.addSubProject(project, user.getId());
-
-        return "redirect:/projects/" + id;
+        return "redirect:/projects";
     }
 
     @PostMapping("/projects/{id}/members")
