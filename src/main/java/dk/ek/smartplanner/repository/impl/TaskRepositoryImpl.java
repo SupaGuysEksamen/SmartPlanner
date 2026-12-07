@@ -1,13 +1,10 @@
 package dk.ek.smartplanner.repository.impl;
 
 import dk.ek.smartplanner.model.Task;
-import dk.ek.smartplanner.repository.TaskAssignmentRepository;
 import dk.ek.smartplanner.repository.TaskRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-
-import java.beans.BeanProperty;
 import java.util.List;
 
 @Repository
@@ -20,12 +17,12 @@ public class TaskRepositoryImpl implements TaskRepository {
 
     public void create(Task task) {
         String sql = "INSERT INTO task (name, description, estimated_hours, start_date, end_date, status, project_id, parent_task_id)"
-                + "VALUES (?,?,?,?,?,?,?,?)";
+                + " VALUES (?,?,?,?,?,?,?,?)";
         jdbcTemplate.update(sql,task.getName(),task.getDescription(), task.getEstimatedHours(), task.getStartDate(), task.getEndDate(), task.getStatus(), task.getProjectId(), task.getParentTaskId());
     }
     public Task findById(int id) {
 
-        String sql = "SELECT * FROM task WHERE = ?";
+        String sql = "SELECT * FROM task WHERE id = ?";
         List<Task> tasks = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Task.class), id);
 
         if(tasks.isEmpty()) {
@@ -46,7 +43,7 @@ public class TaskRepositoryImpl implements TaskRepository {
     }
 
     public void update(Task task) {
-        String sql = "UDATE task SET name = ?, description = ?, estimated_hours = ?, start_date = ?, end_date = ?, status = ?, parent_task_id = ? WHERE id = ?";
+        String sql = "UPDATE task SET name = ?, description = ?, estimated_hours = ?, start_date = ?, end_date = ?, status = ?, parent_task_id = ? WHERE id = ?";
 
         jdbcTemplate.update(sql, task.getName(), task.getDescription(), task.getEstimatedHours(), task.getStartDate(), task.getEndDate(), task.getStatus(), task.getParentTaskId(), task.getId());
     }

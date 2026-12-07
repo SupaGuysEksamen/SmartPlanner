@@ -1,6 +1,7 @@
 package dk.ek.smartplanner.repository.impl;
 
 import dk.ek.smartplanner.model.Project;
+import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -97,5 +98,11 @@ public class ProjectRepositoryImpl implements ProjectRepository {
         String sql = "DELETE FROM project WHERE parent_project_id = ?";
 
         jdbcTemplate.update(sql, parentProjectId);
+    }
+
+    public List<User> findUsersByProjectId(int projectId) {
+        String sql = "SELECT u.id, u.name, u.email, u.role " + "FROM users u " + "JOIN project_user pu ON u.id = pu.user_id" + " WHERE pu.project_id = ?";
+
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(User.class), projectId);
     }
 }

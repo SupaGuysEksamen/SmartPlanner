@@ -80,32 +80,41 @@
 
         </section>
 
-        <section class="project-managers">
+
+        <section class="project-members">
 
             <div class="section-header">
-
-                <h2>Projektansvarlige</h2>
-
-                <a th:href="@{/projects/{id}/managers(id=${project.id})}"
-                   class="button button-secondary">
-                    Administrer projektansvarlige
-                </a>
-
+                <div>
+                    <h2>Projektmedlemmer</h2>
+                    <p>Brugere, der er tilknyttet dette projekt</p>
+                </div>
             </div>
 
-            <ul class="manager-list">
+            <ul class="member-list">
 
-                <li th:each="manager : ${project.managers}"
-                    th:text="${manager.name}">
-                    Projektansvarlig
+                <li th:each="member : ${members}">
+                    <span th:text="${member.name}">Medlemsnavn</span>
+                    <span th:text="${member.email}">Email</span>
+
+                    <form th:if="${project.parentProjectId == null}"
+                          th:action="@{/projects/{id}/members/{userId}/delete(id=${project.id}, userId=${member.id})}"
+                          method="post"
+                          onsubmit="return confirm('Er du sikker på, at du vil fjerne dette medlem?')">
+
+                        <button type="submit" class="button button-danger">
+                            Fjern medlem
+                        </button>
+                    </form>
                 </li>
 
-                <li th:if="${#lists.isEmpty(project.managers)}">
-                    Ingen projektansvarlig tilknyttet.
+                <li th:if="${#lists.isEmpty(members)}">
+                    Ingen medlemmer tilknyttet projektet.
                 </li>
+
             </ul>
 
         </section>
+
 
         <section class="subprojects-section">
 
@@ -319,27 +328,24 @@
 
                 </thead>
 
-                <tbody th:each="task : ${project.tasks}">
 
-                <tr th:each="assignment : ${task.assignments}">
-
-                    <td th:text="${task.name}">
+                <tbody th:each="allocation : ${allocations}">
+                <tr>
+                    <td th:text="${allocation.taskName}">
                         Opgave
                     </td>
 
-                    <td th:text="${assignment.employee.name}">
+                    <td th:text="${allocation.employeeName}">
                         Medarbejder
                     </td>
 
-                    <td th:text="${assignment.allocatedHours}">
+                    <td th:text="${allocation.allocatedHours}">
                         0
                     </td>
-
                 </tr>
-
                 </tbody>
 
-                <tbody th:if="${#lists.isEmpty(tasks)}">
+                <tbody th:if="${#lists.isEmpty(allocations)}">
                 <tr>
                     <td colspan="3">
                         Ingen medarbejdere eller opgaver at vise.

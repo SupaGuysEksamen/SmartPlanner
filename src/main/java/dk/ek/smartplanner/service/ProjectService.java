@@ -1,6 +1,7 @@
 package dk.ek.smartplanner.service;
 
 import dk.ek.smartplanner.model.Project;
+import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
 import org.springframework.stereotype.Service;
 
@@ -129,13 +130,23 @@ public class ProjectService{
 
 
     //finder hovedprojektet ved at gå op gennem delprojekter indtil der ikke er en forældre tilbage
-    private Project findTopLevelProject(int projectId){
+    private Project findTopLevelProject(int projectId) {
 
         Project project = projectRepository.findById(projectId);
 
-        while (project.getParentProjectId() != null) {
-            project = projectRepository.findById(project.getParentProjectId());
+        if (project == null) {
+            throw new IllegalArgumentException("Projektet findes ikke");
         }
+
+        while (project.getParentProjectId() != null) {
+
+            project = projectRepository.findById(project.getParentProjectId());
+
+            if (project == null) {
+                throw new IllegalArgumentException("Hovedprojektet findes ikke");
+            }
+        }
+
         return project;
     }
 
@@ -167,5 +178,13 @@ public class ProjectService{
         if (project.getParentProjectId() != null) {
             throw new IllegalArgumentException("CUSTOM EXCEPTION - Projektet er ikke hovedprojektet");
         }
+    }
+
+    public List<User> getMembers(int projectId, int requesterId) {
+        checkAccess(projectId, requesterId);
+
+        Project topLevelProject = findTopLevelProject(projectId);
+
+        return projectRepository.findUsersByProjectId(topLevelProject.getId());
     }
 }

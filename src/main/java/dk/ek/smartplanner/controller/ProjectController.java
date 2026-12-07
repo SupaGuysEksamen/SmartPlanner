@@ -8,7 +8,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-//test
+
 @Controller
 public class ProjectController {
 
@@ -63,11 +63,16 @@ public class ProjectController {
 
         projectService.createProject(project, user.getId());
 
+        if (project.getParentProjectId() != null) {
+            return "redirect:/projects/" + project.getParentProjectId();
+        }
+
         return "redirect:/projects";
     }
 
     @GetMapping("/projects/{id}")
     public String showProject(@PathVariable int id, HttpSession session, Model model) {
+
         User user = getLoggedInUser(session);
 
         if (user == null) {
@@ -78,7 +83,9 @@ public class ProjectController {
 
         model.addAttribute("project", project);
         model.addAttribute("subProjects", projectService.getSubProject(id, user.getId()));
-        model.addAttribute("tasks", taskService.getTasks(id));
+        model.addAttribute("tasks", taskService.getTasks(id, user.getId()));
+        model.addAttribute("members", projectService.getMembers(id, user.getId()));
+        model.addAttribute("allocations", taskService.getAllocationsByProject(id, user.getId()));
 
         return "project-details";
     }
