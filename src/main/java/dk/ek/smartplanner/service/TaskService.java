@@ -81,6 +81,17 @@ public class TaskService {
         return taskRepository.findByParentTaskId(parentTaskId);
     }
 
+    public Task getTaskById(int taskId, int requesterId) {
+        checkAccessToTask(taskId,requesterId);
+
+        Task task = taskRepository.findById(taskId);
+
+        if (task == null){
+            throw new IllegalArgumentException("opgaven findes ik");
+        }
+        return task;
+    }
+
     // opdatere en opgave eller delopgave uden der bliver flyttet rundt i dens placering.
     public void updateTask(Task task, int requesterId) {
 
@@ -112,7 +123,7 @@ public class TaskService {
     }
 
     // tildeler en opgave til en medarbejdere
-    public void AssignToEmployee(int taskId, int employeeId, BigDecimal allocatedHours, int requesterId) {
+    public void assignToEmployee(int taskId, int employeeId, BigDecimal allocatedHours, int requesterId) {
 
         //privat metode
         checkAccessToTask(taskId, requesterId);
