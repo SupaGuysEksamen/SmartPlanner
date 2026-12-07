@@ -18,8 +18,15 @@ public class CompetenceRepositoryImpl implements CompetenceRepository {
 
     public List<Competence> findByEmployeeId(int employeeId) {
 
-        String sql = "SELECT * FROM competence WHERE id IN (SELECT competence_id FROM employee_competence WHERE employee_id = ?";
+        String sql = "SELECT * FROM competence WHERE id IN" + "(SELECT competence_id FROM employee_competence WHERE employee_id = ?)";
 
         return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Competence.class), employeeId);
+    }
+
+    public List<Competence> findAll() {
+
+        String sql = "SELECT * FROM competence";
+
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Competence.class));
     }
 }
