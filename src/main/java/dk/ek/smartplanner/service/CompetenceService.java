@@ -1,5 +1,7 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.exception.AlreadyExistsException;
+import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.model.Competence;
 import dk.ek.smartplanner.repository.CompetenceRepository;
 import org.springframework.stereotype.Service;
@@ -29,12 +31,12 @@ public class CompetenceService {
 
         // Smider en fejlbesked hvis man ikke udfylder navnet
         if (name == null || name.isBlank()){
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new InvalidInputException("Name cannot be empty");
         }
 
         // Smider en fejlbesked hvis man opretter et allerede eksisterende kompetence
         if (nameExists(name)){
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new AlreadyExistsException("Competence " + name + " already exists");
         }
 
 
