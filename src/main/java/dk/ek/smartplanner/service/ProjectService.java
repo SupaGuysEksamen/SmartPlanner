@@ -51,6 +51,21 @@ public class ProjectService{
         checkAccess(projectId, requesterId);
         return projectRepository.findById(projectId);
     }
+
+    public List<Project> searchProjects(int requesterId, String searchTerm, String selectedStatus) {
+
+        return projectRepository.findTopLevelByUserId(requesterId).stream()
+
+                .filter(project -> searchTerm == null
+                        || searchTerm.isBlank()
+                        || project.getName().toLowerCase().contains(searchTerm.trim().toLowerCase()))
+
+                .filter(project -> selectedStatus == null
+                        || selectedStatus.isBlank()
+                        || selectedStatus.equals(project.getStatus()))
+
+                .toList();
+    }
     // henter et delprojekts vha. Id'et
     public List<Project> getSubProject( int parentProjectId, int requesterId){
 

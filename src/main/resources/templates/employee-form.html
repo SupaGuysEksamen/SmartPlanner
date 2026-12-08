@@ -2,7 +2,8 @@
 <html lang="da" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Medarbejderformular</title>
 </head>
 <body>
@@ -16,10 +17,9 @@
     <main class="main-content">
 
         <section class="page-header">
-
             <div>
 
-                <a th:href="@{&employees}" class="back-link">
+                <a th:href="@{/employees}" class="back-link">
                     Tilbage til medarbejdere
                 </a>
 
@@ -34,13 +34,12 @@
                 <p>Udfyld medarbejderens informationer</p>
 
             </div>
-
         </section>
 
         <section class="form-section">
 
             <form th:object="${employee}"
-                  th:action="@{${employee.id == 0 ? '/employees' : '/employees' + employee.id + '/edit'}}"
+                  th:action="@{${employee.id == 0 ? '/employees' : '/employees/' + employee.id + '/edit'}}"
                   method="post">
 
                 <div class="form-group">
@@ -76,8 +75,8 @@
                         <label>
                             <input type="checkbox"
                                    name="competenceIds"
-                                   th:value="${compentence.id}"
-                                   th:checked="${selectedCompenceIds != null and selectedCompetenceIds(competence.id)}">
+                                   th:value="${competence.id}"
+                                   th:checked="${selectedCompetenceIds != null and #lists.contains(selectedCompetenceIds, competence.id)}">
 
                             <span th:text="${competence.name}">
                                 Kompetence
