@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Projektformular</title>
 </head>
 <body>
@@ -19,9 +20,18 @@
 
             <div>
 
-            <a th:href="@{/projects}" class="back-link">
-                Tilbage til projekter
-            </a>
+                <a th:if="${project.parentProjectId != null}"
+                   th:href="@{/projects/{id}(id=${project.parentProjectId})}"
+                   class="back-link">
+                    Tilbage til projekter
+                </a>
+
+                <a th:if="${project.parentProjectId == null}"
+                   th:href="@{/projects}"
+                   class="back-link">
+                    Tilbage til projekter
+                </a>
+
                 <h1 th:if="${project.id == 0 and project.parentProjectId == null}">
                     Opret projekt
                 </h1>
@@ -38,7 +48,7 @@
                     Rediger underprojekt
                 </h1>
 
-            <p>Udfyld projektets informationer</p>
+                <p>Udfyld projektets informationer</p>
 
             </div>
 
@@ -47,7 +57,7 @@
         <section class="form-section">
 
             <form th:object="${project}"
-                  th:action="@{${project.id == 0 ? '/projects' : '/projects/' + project.id + '/edit'}}"
+                  th:action="${project.id == 0 ? '/projects' : '/projects/' + project.id + '/edit'}"
                   method="post">
 
                 <input type="hidden" th:field="*{parentProjectId}">
@@ -70,9 +80,8 @@
 
                     <textarea id="description"
                               th:field="*{description}"
-                              placeholder="beskriv projektet"
-                              rows="4">
-                    </textarea>
+                              placeholder="Beskriv projektet"
+                              rows="4"></textarea>
 
                 </div>
 
@@ -101,7 +110,8 @@
 
                         <input type="date"
                                id="startDate"
-                               th:field="*{startDate}">
+                               th:field="*{startDate}"
+                               required>
 
                     </div>
 
@@ -111,15 +121,23 @@
 
                         <input type="date"
                                id="endDate"
-                               th:field="*{endDate}">
+                               th:field="*{endDate}"
+                               required>
 
-                </div>
+                    </div>
 
                 </div>
 
                 <div class="form-actions">
 
-                    <a th:href="@{/projects}"
+                    <a th:if="${project.parentProjectId != null}"
+                       th:href="@{/projects/{id}(id=${project.parentProjectId})}"
+                       class="button button-secondary">
+                        Annuller
+                    </a>
+
+                    <a th:if="${project.parentProjectId == null}"
+                       th:href="@{/projects}"
                        class="button button-secondary">
                         Annuller
                     </a>
@@ -137,6 +155,8 @@
         </section>
 
     </main>
+
 </div>
+
 </body>
 </html>

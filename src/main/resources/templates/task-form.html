@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Opgaveformular</title>
 </head>
 <body>
@@ -49,7 +50,7 @@
         <section class="form-section">
 
             <form th:object="${task}"
-                  th:action="@{${task.id == 0 ? '/tasks' : '/tasks/' + task.id + '/edit'}}"
+                  th:action="${task.id == 0 ? '/tasks' : '/tasks/' + task.id + '/edit'}"
                   method="post">
 
                 <input type="hidden" th:field="*{projectId}">

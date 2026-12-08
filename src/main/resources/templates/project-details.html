@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Projekt detaljer</title>
 </head>
 <body>
@@ -26,6 +27,7 @@
                 <h1 th:text="${project.name}">
                     Projekt navn
                 </h1>
+
                 <p>Projektoversigt og detaljer</p>
 
             </div>
@@ -39,10 +41,12 @@
 
                 <form th:action="@{/projects/{id}/delete(id=${project.id})}"
                       method="post"
-                        onsubmit="return confirm('Er du sikker på, at du vil slette dette projekt?')">
+                      onsubmit="return confirm('Er du sikker på, at du vil slette projektet og alle tilhørende underprojekter og opgaver?')">
+
                     <button type="submit" class="button button-danger">
                         Slet projekt
                     </button>
+
                 </form>
 
             </div>
@@ -56,7 +60,6 @@
             <div class="information-grid">
 
                 <div class="information-item">
-
                     <span>Projektbeskrivelse</span>
                     <p th:text="${project.description}">Projektbeskrivelse</p>
                 </div>
@@ -80,20 +83,23 @@
 
         </section>
 
-
         <section class="project-members">
 
             <div class="section-header">
+
                 <div>
                     <h2>Projektmedlemmer</h2>
                     <p>Brugere, der er tilknyttet dette projekt</p>
                 </div>
+
             </div>
 
             <ul class="member-list">
 
                 <li th:each="member : ${members}">
+
                     <span th:text="${member.name}">Medlemsnavn</span>
+
                     <span th:text="${member.email}">Email</span>
 
                     <form th:if="${project.parentProjectId == null}"
@@ -104,7 +110,9 @@
                         <button type="submit" class="button button-danger">
                             Fjern medlem
                         </button>
+
                     </form>
+
                 </li>
 
                 <li th:if="${#lists.isEmpty(members)}">
@@ -114,7 +122,6 @@
             </ul>
 
         </section>
-
 
         <section class="subprojects-section">
 
@@ -148,12 +155,24 @@
 
                 <tr th:each="subproject : ${subProjects}">
 
-                    <td th:text="${subproject.name}">Underprojektnavn</td>
-                    <td th:text="${subproject.status}">PLANNED</td>
-                    <td th:text="${subproject.startDate}">Startdato</td>
-                    <td th:text="${subproject.endDate}">Slutdato</td>
+                    <td th:text="${subproject.name}">
+                        Underprojektnavn
+                    </td>
+
+                    <td th:text="${subproject.status}">
+                        PLANNED
+                    </td>
+
+                    <td th:text="${subproject.startDate}">
+                        Startdato
+                    </td>
+
+                    <td th:text="${subproject.endDate}">
+                        Slutdato
+                    </td>
 
                     <td>
+
                         <a th:href="@{/projects/{id}(id=${subproject.id})}">
                             Vis
                         </a>
@@ -169,6 +188,7 @@
                             <button type="submit" class="button button-danger">
                                 Slet underprojekt
                             </button>
+
                         </form>
 
                     </td>
@@ -180,6 +200,7 @@
                 </tr>
 
                 </tbody>
+
             </table>
 
         </section>
@@ -217,8 +238,14 @@
                        th:if="${task.parentTaskId == null}">
 
                 <tr>
-                    <td th:text="${task.name}">Opgavenavn</td>
-                    <td th:text="${task.status}">PLANNED</td>
+
+                    <td th:text="${task.name}">
+                        Opgavenavn
+                    </td>
+
+                    <td th:text="${task.status}">
+                        PLANNED
+                    </td>
 
                     <td th:text="${task.startDate != null ? task.startDate : '-'}">
                         Startdato
@@ -228,12 +255,16 @@
                         Slutdato
                     </td>
 
-                    <td th:text="${task.estimatedHours}">0</td>
+                    <td th:text="${task.estimatedHours}">
+                        0
+                    </td>
 
                     <td>
+
                         <a th:href="@{/tasks/{id}(id=${task.id})}">
                             Vis
                         </a>
+
                         <a th:href="@{/tasks/{id}/edit(id=${task.id})}">
                             Rediger
                         </a>
@@ -245,16 +276,23 @@
                             <button type="submit" class="button button-danger">
                                 Slet opgave
                             </button>
+
                         </form>
 
                     </td>
+
                 </tr>
 
                 <tr th:each="subtask : ${tasks}"
                     th:if="${subtask.parentTaskId == task.id}">
 
-                    <td th:text="${subtask.name}">Underopgave</td>
-                    <td th:text="${subtask.status}">PLANNED</td>
+                    <td th:text="${subtask.name}">
+                        Underopgave
+                    </td>
+
+                    <td th:text="${subtask.status}">
+                        PLANNED
+                    </td>
 
                     <td th:text="${subtask.startDate != null ? subtask.startDate : '-'}">
                         Startdato
@@ -264,12 +302,16 @@
                         Slutdato
                     </td>
 
-                    <td th:text="${subtask.estimatedHours}">0</td>
+                    <td th:text="${subtask.estimatedHours}">
+                        0
+                    </td>
 
                     <td>
+
                         <a th:href="@{/tasks/{id}(id=${subtask.id})}">
                             Vis
                         </a>
+
                         <a th:href="@{/tasks/{id}/edit(id=${subtask.id})}">
                             Rediger
                         </a>
@@ -281,9 +323,11 @@
                             <button type="submit" class="button button-danger">
                                 Slet underopgave
                             </button>
+
                         </form>
 
                     </td>
+
                 </tr>
 
                 </tbody>
@@ -305,32 +349,25 @@
                 <div>
                     <h2>Medarbejderfordeling</h2>
                     <p>Medarbejdere og deres tilknyttede opgaver</p>
+                    <p>Du kan administrere tildelinger via den enkelte opgaves visningsside.</p>
                 </div>
-
-                <a th:href="@{/projects/{id}/assignments(id=${project.id})}"
-                   class="button button-secondary">
-                    Administrer ressourcer
-                </a>
 
             </div>
 
             <table class="employee-allocation-table">
 
                 <thead>
-
                 <tr>
-
                     <th>Opgave</th>
                     <th>Medarbejder</th>
                     <th>Tildelte timer</th>
-
                 </tr>
-
                 </thead>
 
-
                 <tbody th:each="allocation : ${allocations}">
+
                 <tr>
+
                     <td th:text="${allocation.taskName}">
                         Opgave
                     </td>
@@ -342,7 +379,9 @@
                     <td th:text="${allocation.allocatedHours}">
                         0
                     </td>
+
                 </tr>
+
                 </tbody>
 
                 <tbody th:if="${#lists.isEmpty(allocations)}">

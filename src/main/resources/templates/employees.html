@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Medarbejdere</title>
 </head>
 <body>
@@ -36,10 +37,8 @@
             <div class="section-header">
 
                 <div>
-
                     <h2>Medarbejderoversigt</h2>
                     <p>Se og administrer medarbejdere</p>
-
                 </div>
 
             </div>
@@ -51,12 +50,10 @@
                        name="search">
 
                 <select name="competence">
-
                     <option value="">Alle kompetencer</option>
                     <option value="">Udvikling</option>
                     <option value="">Design</option>
                     <option value="">Projektledelse</option>
-
                 </select>
 
             </div>
@@ -64,14 +61,12 @@
             <table class="employees-table">
 
                 <thead>
-
                 <tr>
                     <th>Navn</th>
                     <th>E-mail</th>
                     <th>Kompetencer</th>
                     <th>Handlinger</th>
                 </tr>
-
                 </thead>
 
                 <tbody>
@@ -83,16 +78,11 @@
                     </td>
 
                     <td th:text="${employee.email}">
-                        Medarbejder@email.dk
+                        medarbejder@email.dk
                     </td>
 
                     <td>
-
-                        <span th:each="competence : ${employee.competences}"
-                              th:text="${competence.name}">
-                            Kompetence
-                        </span>
-
+                        —
                     </td>
 
                     <td>
@@ -105,11 +95,12 @@
                             Rediger
                         </a>
 
-                        <form th:action="@{/employees/{id}/delete(id${employee.id})}"
+                        <form th:action="@{/employees/{id}/delete(id=${employee.id})}"
                               method="post"
-                              onsubmit="return confirm('Er du sikker på du vil slette denne medarbejder?')">
+                              onsubmit="return confirm('Er du sikker på, du vil slette denne medarbejder?')">
 
-                            <button type="submit" class="button button-danger">
+                            <button type="submit"
+                                    class="button button-danger">
                                 Slet medarbejder
                             </button>
 
@@ -133,5 +124,6 @@
 
     </main>
 </div>
+
 </body>
 </html>

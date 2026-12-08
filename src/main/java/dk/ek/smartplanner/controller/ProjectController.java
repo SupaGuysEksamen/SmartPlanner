@@ -1,5 +1,6 @@
 package dk.ek.smartplanner.controller;
 
+import java.util.List;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.service.ProjectService;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 public class ProjectController {
 
     private static final String SESSION_USER = "user";
+    private static final int PAGE_SIZE = 10;
 
     private final ProjectService projectService;
     private final TaskService taskService;
@@ -27,13 +29,37 @@ public class ProjectController {
     }
 
     @GetMapping("/projects")
-    public String showProjects(HttpSession session, Model model)  {
+    public String showProjects(
+            @RequestParam(required = false, defaultValue = "") String search,
+            @RequestParam(required = false, defaultValue = "") String status,
+            @RequestParam(defaultValue = "0") int page,
+            HttpSession session,
+            Model model) {
+
         User user = getLoggedInUser(session);
-        if(user == null) {
+
+        if (user == null) {
             return "redirect:/login";
         }
 
-        model.addAttribute("projects", projectService.getProjects(user.getId()));
+        List<Project> filteredProjects =
+                projectService.searchProjects(user.getId(), search, status);
+
+        int totalProjects = filteredProjects.size();
+        int totalPages = (int) Math.ceil((double) totalProjects / PAGE_SIZE);
+
+        int pageNumber = Math.max(0, Math.min(page, Math.max(0, totalPages - 1)));
+
+        int start = pageNumber * PAGE_SIZE;
+        int end = Math.min(start + PAGE_SIZE, totalProjects);
+
+        List<Project> pageProjects = filteredProjects.subList(start, end);
+
+        model.addAttribute("projects", pageProjects);
+        model.addAttribute("searchTerm", search);
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("pageNumber", pageNumber);
+        model.addAttribute("totalPages", totalPages);
 
         return "projects";
     }
