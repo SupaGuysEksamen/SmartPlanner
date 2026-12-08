@@ -1,5 +1,9 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.exception.AlreadyExistsException;
+import dk.ek.smartplanner.exception.InvalidInputException;
+import dk.ek.smartplanner.exception.InvalidLoginException;
+import dk.ek.smartplanner.exception.NotFoundException;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -20,7 +24,7 @@ public class UserService{
         validateInput(name, email, passwordHash);
 
         if (userRepository.emailExists(email)){
-            throw new IllegalArgumentException("CE - emailen er i brug");
+            throw new AlreadyExistsException("Email " + email + " is already used");
         }
 
         User user = new User();
@@ -34,7 +38,7 @@ public class UserService{
         User user = userRepository.findByEmail(email);
 
         if (user == null || !user.getPasswordHash().equals(passwordHash)){
-            throw new IllegalArgumentException(" CE - forkert email eller adgangskode");
+            throw new InvalidLoginException();
         }
         return user;
     }
@@ -43,7 +47,7 @@ public class UserService{
         User user = userRepository.findById(id);
 
         if (user == null){
-            throw new IllegalArgumentException("CE brugetr ik fundet");
+            throw new NotFoundException("User", id);
         }
         return user;
     }
@@ -52,13 +56,13 @@ public class UserService{
 
     private void validateInput(String name, String email, String passwordHash){
         if (name == null || name.isBlank()){
-            throw new IllegalArgumentException("CE - navn skal udfyldes");
+            throw new InvalidInputException("Name cannot be empty");
         }
         if (email == null || email.isBlank() || !email.contains("@")){
-            throw new IllegalArgumentException("email skal udfyldes og skal have @");
+            throw new InvalidInputException("Email cannot empty and must contain @");
         }
         if (passwordHash == null || passwordHash.isBlank()){
-            throw new IllegalArgumentException ("CE - adgangskode skal udfyldes");
+            throw new InvalidInputException("Password cannot be empty");
         }
     }
 }
