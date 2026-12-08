@@ -1,5 +1,7 @@
 package dk.ek.smartplanner.controller;
 
+import dk.ek.smartplanner.exception.InvalidInputException;
+import dk.ek.smartplanner.exception.SmartPlannerException;
 import dk.ek.smartplanner.model.Task;
 import org.springframework.ui.Model;
 import dk.ek.smartplanner.model.User;
@@ -47,13 +49,21 @@ public class TaskController {
     }
 
     @PostMapping("/tasks")
-    public String createTask(@ModelAttribute Task task, HttpSession session) {
+    public String createTask(@ModelAttribute Task task, HttpSession session, Model model) {
         User user = getLoggedInUser(session);
         if (user == null) {
             return "redirect:/login";
         }
 
-        taskService.createTask(task, user.getId());
+        try {
+            taskService.createTask(task, user.getId());
+        } catch (InvalidInputException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "task-form";
+        } catch (SmartPlannerException e) {
+            return "reidrect:/projects";
+        }
+
         return "redirect:/projects/" + task.getProjectId();
     }
 
@@ -64,12 +74,17 @@ public class TaskController {
         if (user == null){
             return "redirect:/login";
         }
-        Task task = taskService.getTaskById(id, user.getId());
-        model.addAttribute("task", task);
-        model.addAttribute("subTasks", taskService.getSubTasks(id,user.getId()));
-        model.addAttribute("totalHours", taskService.getTotalHours(task));
-        model.addAttribute("assignments", taskService.getAssignments(id));
-        model.addAttribute("employees", employeeService.getAllEmployees());
+        try {
+            Task task = taskService.getTaskById(id, user.getId());
+            model.addAttribute("task", task);
+            model.addAttribute("subTasks", taskService.getSubTasks(id,user.getId()));
+            model.addAttribute("totalHours", taskService.getTotalHours(task));
+            model.addAttribute("assignments", taskService.getAssignments(id));
+            model.addAttribute("employees", employeeService.getAllEmployees());
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
+
         return "task-details";
     }
 
@@ -82,14 +97,19 @@ public class TaskController {
             return "redirect:/login";
         }
 
-        Task task = taskService.getTaskById(id, user.getId());
-        model.addAttribute("task", task);
+        try {
+            Task task = taskService.getTaskById(id, user.getId());
+            model.addAttribute("task", task);
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
+
         return "task-form";
     }
 
 
     @PostMapping("/tasks/{id}/edit")
-    public String updateTask(@PathVariable int id, @ModelAttribute Task task, HttpSession session){
+    public String updateTask(@PathVariable int id, @ModelAttribute Task task, HttpSession session, Model model){
 
         User user = getLoggedInUser(session);
 
@@ -98,10 +118,16 @@ public class TaskController {
         }
 
         task.setId(id);
-        taskService.updateTask(task, user.getId());
+        try {
+            taskService.updateTask(task, user.getId());
 
-        Task updated = taskService.getTaskById(id, user.getId());
-        return "redirect:/projects/" + updated.getProjectId();
+            Task updated = taskService.getTaskById(id, user.getId());
+            return "redirect:/projects/" + updated.getProjectId();
+        } catch (InvalidInputException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "task-form";
+        }
+
     }
 
     @PostMapping("/tasks/{id}/delete")
@@ -113,9 +139,15 @@ public class TaskController {
             return "redirect:/login";
         }
 
-        int projectId = taskService.getTaskById(id, user.getId()).getProjectId();
-        taskService.deleteTask(id, user.getId());
-        return "redirect:/projects/" + projectId;
+        try {
+            int projectId = taskService.getTaskById(id, user.getId()).getProjectId();
+            taskService.deleteTask(id, user.getId());
+            return "redirect:/projects/" + projectId;
+        } catch (SmartPlannerException e) {
+            return "redirecct:/projects";
+        }
+
+
     }
 
     @PostMapping("/tasks/{id}/assign")
@@ -127,9 +159,14 @@ public class TaskController {
             return "redirect:/login";
         }
 
-        int projectId = taskService.getTaskById(id, user.getId()).getProjectId();
-        taskService.assignToEmployee(id, employeeId, allocatedHours, user.getId());
-        return "redirect:/projects/" + projectId;
+        try {
+            int projectId = taskService.getTaskById(id, user.getId()).getProjectId();
+            taskService.assignToEmployee(id, employeeId, allocatedHours, user.getId());
+            return "redirect:/projects/" + projectId;
+        } catch (SmartPlannerException e) {
+            return "redirect:/tasks/" + id;
+        }
+
     }
 
     @PostMapping("/tasks/{id}/unassign")
@@ -141,8 +178,13 @@ public class TaskController {
             return "redirect:/login";
         }
 
-        int projectId = taskService.getTaskById(id, user.getId()).getProjectId();
-        taskService.removeFromEmployee(id, employeeId, user.getId());
-        return "redirect:/projects/" + projectId;
+        try {
+            int projectId = taskService.getTaskById(id, user.getId()).getProjectId();
+            taskService.removeFromEmployee(id, employeeId, user.getId());
+            return "redirect:/projects/" + projectId;
+        } catch (SmartPlannerException e) {
+            return "redirect:/tasks/" + id;
+        }
+
     }
 }

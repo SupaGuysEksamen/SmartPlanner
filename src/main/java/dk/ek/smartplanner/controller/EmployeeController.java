@@ -1,6 +1,9 @@
 package dk.ek.smartplanner.controller;
 
 import java.util.List;
+
+import dk.ek.smartplanner.exception.AlreadyExistsException;
+import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.model.Employee;
 import dk.ek.smartplanner.service.CompetenceService;
 import dk.ek.smartplanner.service.EmployeeService;
@@ -38,7 +41,7 @@ public class EmployeeController {
         try {
             employeeService.createEmployee(employee, competenceIds);
 
-        } catch (IllegalArgumentException e) {
+        } catch (InvalidInputException | AlreadyExistsException e) {
 
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("competences", competenceService.getAllCompetence());
@@ -83,7 +86,7 @@ public class EmployeeController {
 
         try {
             employeeService.updateEmployee(employee, competenceIds);
-        } catch (IllegalArgumentException e) {
+        } catch (InvalidInputException | AlreadyExistsException e) {
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("competences", competenceService.getAllCompetence());
             model.addAttribute("selectedCompetenceIds", competenceIds);

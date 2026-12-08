@@ -1,5 +1,8 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.exception.AlreadyExistsException;
+import dk.ek.smartplanner.exception.InvalidInputException;
+import dk.ek.smartplanner.exception.NotFoundException;
 import dk.ek.smartplanner.model.Employee;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.Task;
@@ -42,10 +45,10 @@ public class TaskService {
             Task parent = taskRepository.findById(task.getParentTaskId());
 
             if (parent == null) {
-                throw new IllegalArgumentException("Hovedopgaven findes ikke");
+                throw new NotFoundException("Task", task.getParentTaskId());
             }
             if (parent.getProjectId() != task.getProjectId()) {
-                throw new IllegalArgumentException("CUSTOM EXCEPTION - delopgaven skal høre til hovedopgaven ");
+                throw new InvalidInputException("A subtask must belong to the same project as its main task");
             }
         }
         taskRepository.create(task);
@@ -87,7 +90,7 @@ public class TaskService {
         Task task = taskRepository.findById(taskId);
 
         if (task == null){
-            throw new IllegalArgumentException("opgaven findes ik");
+            throw new NotFoundException("Task", taskId);
         }
         return task;
     }
@@ -102,7 +105,7 @@ public class TaskService {
         Task existing = taskRepository.findById(task.getId());
 
         if (existing == null) {
-            throw new IllegalArgumentException("Opgaven findes ikke");
+            throw new NotFoundException("Task", task.getId());
         }
 
         task.setProjectId(existing.getProjectId());
@@ -129,22 +132,22 @@ public class TaskService {
         checkAccessToTask(taskId, requesterId);
 
         if (allocatedHours == null || allocatedHours.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(" CE - tildelte timer skal være mere end 0");
+            throw new InvalidInputException("Allocated hours must be more than 0");
         }
 
         Employee employee = employeeRepository.findById(employeeId);
 
         if (employee == null) {
-            throw new IllegalArgumentException("Medarbejderen findes ikke");
+            throw new NotFoundException("Employee", employeeId);
         }
 
         if (!taskRepository.findByParentTaskId(taskId).isEmpty()) {
-            throw new IllegalArgumentException(" CE - du kan ikke tildele timer på enopgave hvis opgaven har delopgaver");
+            throw new InvalidInputException("Hours cannot be assigned to a task that has subtasks");
         }
 
         //privat metode
         if (isAssigned(taskId, employeeId)) {
-            throw new IllegalArgumentException("CE - medarbejderen har tildelt denne opgave");
+            throw new AlreadyExistsException("Employee is already assigned to this task");
         }
 
         taskAssignmentRepository.create(new TaskAssignment(taskId, employeeId, allocatedHours));
@@ -224,13 +227,13 @@ public class TaskService {
     // tjekker om at opgave navnet og/eller estimerede timer er ugydlige (negative timer)
     private void validate(Task task) {
         if (task.getName() == null || task.getName().isBlank()) {
-            throw new IllegalArgumentException("CE - navn skal udfyldes");
+            throw new InvalidInputException("Task name cannot be empty");
         }
         if (task.getEstimatedHours() != null && task.getEstimatedHours().compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("CE - estimattimerne må ikke være negative");
+            throw new InvalidInputException("Estimated hours cannot be negative");
         }
         if (task.getStartDate() != null && task.getEndDate() != null && task.getEndDate().isBefore(task.getStartDate())) {
-            throw new IllegalArgumentException(" CE - deadline må ikke være før startup og dato må ikke være null");
+            throw new InvalidInputException("End date cannot be before the start date");
         }
     }
 
@@ -250,7 +253,7 @@ public class TaskService {
         Task task = taskRepository.findById(taskId);
 
         if (task == null) {
-            throw new IllegalArgumentException("Opgaven findes ikke");
+            throw new NotFoundException("Task", taskId);
         }
 
         checkAccess(task.getProjectId(), requesterId);
@@ -261,16 +264,17 @@ public class TaskService {
         Project project = projectRepository.findById(projectId);
 
         if (project == null) {
-            throw new IllegalArgumentException("Projektet findes ikke");
+            throw new NotFoundException("Project", projectId);
         }
 
         // Finder hovedprojektet
         while (project.getParentProjectId() != null) {
 
-            project = projectRepository.findById(project.getParentProjectId());
+            int  parentId = project.getParentProjectId();
+            project = projectRepository.findById(parentId);
 
             if (project == null) {
-                throw new IllegalArgumentException("Hovedprojektet findes ikke");
+                throw new NotFoundException("Project", parentId);
             }
         }
 
