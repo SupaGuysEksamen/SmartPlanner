@@ -1,5 +1,6 @@
 package dk.ek.smartplanner.repository.impl;
 
+import dk.ek.smartplanner.exception.DatabaseException;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
@@ -44,7 +45,7 @@ public class ProjectRepositoryImpl implements ProjectRepository {
         if (generatedId != null) {
             project.setId(generatedId.intValue());
         } else {
-            throw new IllegalStateException("Kunne ikke hente projektet ID");
+            throw new DatabaseException("Could not retrieve project Id");
         }
     }
 

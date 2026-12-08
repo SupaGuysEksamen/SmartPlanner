@@ -1,5 +1,6 @@
 package dk.ek.smartplanner.controller;
 
+import dk.ek.smartplanner.exception.SmartPlannerException;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.service.DashboardService;
 import jakarta.servlet.http.HttpSession;
@@ -55,7 +56,7 @@ public class DashboardController {
             model.addAttribute("workloadPerCompetence", dashboardService.calculateWorkloadPerCompetence(id, user.getId()));
             model.addAttribute("projectStatus", dashboardService.getProjectStatus(id, user.getId()));
 
-        } catch (IllegalArgumentException e) {
+        } catch (SmartPlannerException e) {
             return "redirect:/projects";
         }
         return "project-dashboard";
