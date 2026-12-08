@@ -3,6 +3,7 @@ package dk.ek.smartplanner.service;
 import dk.ek.smartplanner.exception.AlreadyExistsException;
 import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.exception.NotFoundException;
+import dk.ek.smartplanner.exception.UnauthorizedAccessException;
 import dk.ek.smartplanner.model.Employee;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.Task;
@@ -286,6 +287,6 @@ public class TaskService {
             }
         }
 
-        throw new IllegalArgumentException("Brugeren har ikke adgang til dette projekt");
+        throw new UnauthorizedAccessException();
     }
 }

@@ -1,5 +1,7 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.exception.NotFoundException;
+import dk.ek.smartplanner.exception.UnauthorizedAccessException;
 import dk.ek.smartplanner.model.*;
 import dk.ek.smartplanner.repository.*;
 import org.springframework.stereotype.Service;
@@ -201,16 +203,17 @@ public class DashboardService {
         Project project = projectRepository.findById(projectId);
 
         if (project == null) {
-            throw new IllegalArgumentException("Projektet findes ikke");
+            throw new NotFoundException("Project", projectId);
         }
 
         //går helt til toppen og tjekker hovedprojektet (det første uden en forældre)
         while (project.getParentProjectId() != null) {
 
-            project = projectRepository.findById(project.getParentProjectId());
+            int parentId = project.getParentProjectId();
+            project = projectRepository.findById(parentId);
 
             if (project == null) {
-                throw new IllegalArgumentException("Projektet findes ikke");
+                throw new NotFoundException("Projektet findes ikke", parentId);
             }
         }
             // tjekker om brugeren har adgang, der kommer kun en fejlbesked hvis der ikke er adgang.
@@ -220,7 +223,7 @@ public class DashboardService {
                     return;
                 }
             }
-            throw new IllegalArgumentException("Brugeren har ikke adgang til projektet");
+            throw new UnauthorizedAccessException();
         }
 
 

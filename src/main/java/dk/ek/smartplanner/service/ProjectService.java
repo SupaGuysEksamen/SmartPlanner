@@ -3,7 +3,7 @@ package dk.ek.smartplanner.service;
 import dk.ek.smartplanner.exception.AlreadyExistsException;
 import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.exception.NotFoundException;
-import dk.ek.smartplanner.exception.UnauthorizedAccesException;
+import dk.ek.smartplanner.exception.UnauthorizedAccessException;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
@@ -187,7 +187,7 @@ public class ProjectService{
         Project topLevel = findTopLevelProject(projectId);
 
         if(!isMember(topLevel.getId(), requesterId)) {
-            throw new UnauthorizedAccesException();
+            throw new UnauthorizedAccessException();
         }
     }
 
