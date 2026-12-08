@@ -7,62 +7,75 @@ import dk.ek.smartplanner.exception.NotFoundException;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.UserRepository;
 import org.springframework.stereotype.Service;
-
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @Service
-public class UserService{
+public class UserService {
 
     private final UserRepository userRepository;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    public UserService(UserRepository userRepository){
+    public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
-    //opretter en ny bruger - IKKE MEDARBEJDER
-    public void register(String name, String email, String passwordHash){
-        // privat metode
-        validateInput(name, email, passwordHash);
+    // Opretter en ny bruger
+    public void register(String name, String email, String password, String role) {
+        validateInput(name, email, password);
+        validateRole(role);
 
-        if (userRepository.emailExists(email)){
+        if (userRepository.emailExists(email)) {
             throw new AlreadyExistsException("Email " + email + " is already used");
         }
 
         User user = new User();
         user.setName(name);
         user.setEmail(email);
-        user.setPasswordHash(passwordHash);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setRole(role);
+
         userRepository.create(user);
     }
 
-    public User Login(String email, String passwordHash){
+    public User Login(String email, String password) {
         User user = userRepository.findByEmail(email);
 
-        if (user == null || !user.getPasswordHash().equals(passwordHash)){
+        if (user == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new InvalidLoginException();
         }
+
         return user;
     }
 
-    public User getById(int id){
+    public User getById(int id) {
         User user = userRepository.findById(id);
 
-        if (user == null){
+        if (user == null) {
             throw new NotFoundException("User", id);
         }
+
         return user;
     }
 
-    /// privat hjælpemetode
-
-    private void validateInput(String name, String email, String passwordHash){
-        if (name == null || name.isBlank()){
+    // Validerer brugerens oplysninger
+    private void validateInput(String name, String email, String password) {
+        if (name == null || name.isBlank()) {
             throw new InvalidInputException("Name cannot be empty");
         }
-        if (email == null || email.isBlank() || !email.contains("@")){
-            throw new InvalidInputException("Email cannot empty and must contain @");
+
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            throw new InvalidInputException("Email cannot be empty and must contain @");
         }
-        if (passwordHash == null || passwordHash.isBlank()){
+
+        if (password == null || password.isBlank()) {
             throw new InvalidInputException("Password cannot be empty");
+        }
+    }
+
+    // Validerer brugerens rolle
+    private void validateRole(String role) {
+        if (!"PROJECT_MANAGER".equals(role) && !"IT_ADMIN".equals(role)) {
+            throw new InvalidInputException("Invalid user role");
         }
     }
 }

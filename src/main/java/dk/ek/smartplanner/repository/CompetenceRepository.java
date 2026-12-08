@@ -9,4 +9,6 @@ public interface CompetenceRepository {
     List<Competence> findByEmployeeId(int employeeId);
 
     List<Competence> findAll();
+
+    void create(Competence competence);
 }
