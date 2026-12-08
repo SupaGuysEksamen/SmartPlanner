@@ -1,5 +1,7 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.exception.AlreadyExistsException;
+import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.model.Competence;
 import dk.ek.smartplanner.model.Employee;
 import dk.ek.smartplanner.repository.CompetenceRepository;
@@ -95,7 +97,7 @@ public class EmployeeService {
     public void addCompetence(int employeeId, int competenceId) {
         // smider en fejlbesked om medarbejderen allerede har en kompetence . så vil database undgå at have dubletter
         if (hasCompetence(employeeId, competenceId)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION");
+            throw new AlreadyExistsException("Employee already has this competence");
         }
         employeeRepository.addCompetence(employeeId, competenceId);
     }
@@ -103,7 +105,7 @@ public class EmployeeService {
     // metode til at fjerne kompentencer fra en medarbejder hvis man har den ellers bliver der kastet en fejlbesked.
     public void removeCompetence(int employeeId, int competenceId) {
         if (!hasCompetence(employeeId, competenceId)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - Medarbejder har ikke denne kompetence");
+            throw new InvalidInputException("Employee does not have this competence");
         }
         employeeRepository.removeCompetence(employeeId, competenceId);
     }
@@ -113,13 +115,13 @@ public class EmployeeService {
     // Tjekker, at navn og e-mail er udfyldt, og at e-mailen ikke tilhører en anden medarbejder.
     private void validate(Employee employee) {
         if (employee.getName() == null || employee.getName().isBlank()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalidName");
+            throw new InvalidInputException("Name cannot be empty");
         }
         if (employee.getEmail() == null || employee.getEmail().isBlank()) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalidEmail");
+            throw new InvalidInputException("Email cannot be empty");
         }
         if (emailUsedByAnother(employee)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - UsedEmail");
+            throw new AlreadyExistsException("Email " + employee.getEmail() + " is already used");
         }
     }
 
