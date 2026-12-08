@@ -1,5 +1,9 @@
 package dk.ek.smartplanner.service;
 
+import dk.ek.smartplanner.exception.AlreadyExistsException;
+import dk.ek.smartplanner.exception.InvalidInputException;
+import dk.ek.smartplanner.exception.NotFoundException;
+import dk.ek.smartplanner.exception.UnauthorizedAccesException;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
@@ -106,7 +110,7 @@ public class ProjectService{
 
         // if statement for at tjekke om medarbejderen allerede er en del af projektet, hvis ja så en fejlbesked
         if (isMember(projectId, userId)){
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - allerede en del af projektet");
+            throw new AlreadyExistsException("User is already a member of this project");
         }
 
         projectRepository.addUser(projectId,userId);
@@ -127,19 +131,19 @@ public class ProjectService{
     private void validate(Project project){
 
         if (project.getName() == null || project.getName().isBlank()){
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid projectname");
+            throw new InvalidInputException("Project name cannot be empty");
         }
 
         if (project.getStartDate() == null) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - startdate is required");
+            throw new InvalidInputException("Start date is required");
         }
 
         if (project.getEndDate() == null) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - enddate is required");
+            throw new InvalidInputException("End date is required");
         }
 
         if (project.getEndDate().isBefore(project.getStartDate())) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - invalid deadline - must be after startdate");
+            throw new InvalidInputException("End date must be after start date");
         }
     }
 
@@ -150,15 +154,16 @@ public class ProjectService{
         Project project = projectRepository.findById(projectId);
 
         if (project == null) {
-            throw new IllegalArgumentException("Projektet findes ikke");
+            throw new NotFoundException("Project", projectId);
         }
 
         while (project.getParentProjectId() != null) {
 
-            project = projectRepository.findById(project.getParentProjectId());
+            int parentId = project.getParentProjectId();
+            project = projectRepository.findById(parentId);
 
             if (project == null) {
-                throw new IllegalArgumentException("Hovedprojektet findes ikke");
+                throw new NotFoundException("Project", parentId);
             }
         }
 
@@ -182,7 +187,7 @@ public class ProjectService{
         Project topLevel = findTopLevelProject(projectId);
 
         if(!isMember(topLevel.getId(), requesterId)) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - du er ikke en del af projektet");
+            throw new UnauthorizedAccesException();
         }
     }
 
@@ -191,7 +196,7 @@ public class ProjectService{
         Project project = projectRepository.findById(projectId);
 
         if (project.getParentProjectId() != null) {
-            throw new IllegalArgumentException("CUSTOM EXCEPTION - Projektet er ikke hovedprojektet");
+            throw new InvalidInputException("Members can only be managed on the main project");
         }
     }
 
