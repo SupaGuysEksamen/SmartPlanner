@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="da" xmlns:th="http://www.thymeleaf.org">
 
-
 <body>
 
 <header th:fragment="header" class="header">
@@ -13,7 +12,8 @@
     </div>
 
     <div class="header-user">
-        <span class="user-name" th:text="${user.name}">
+        <span class="user-name"
+              th:text="${session.user != null ? session.user.name : 'Bruger'}">
             Brugerens navn
         </span>
 

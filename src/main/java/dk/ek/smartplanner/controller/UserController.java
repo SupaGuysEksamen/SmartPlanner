@@ -36,6 +36,11 @@ public class UserController {
         return "login";
     }
 
+    @GetMapping("/")
+    public String home() {
+        return "redirect:/login";
+    }
+
     @PostMapping("/login")
     public String login(
             @RequestParam String email,
