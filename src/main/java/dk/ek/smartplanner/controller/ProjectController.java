@@ -1,6 +1,9 @@
 package dk.ek.smartplanner.controller;
 
 import java.util.List;
+
+import dk.ek.smartplanner.exception.InvalidInputException;
+import dk.ek.smartplanner.exception.SmartPlannerException;
 import dk.ek.smartplanner.model.Project;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.service.ProjectService;
@@ -81,13 +84,20 @@ public class ProjectController {
     }
 
     @PostMapping("/projects")
-    public String createProject(@ModelAttribute Project project, HttpSession session) {
+    public String createProject(@ModelAttribute Project project, HttpSession session, Model model) {
         User user = getLoggedInUser(session);
         if (user == null) {
             return "redirect:/login";
         }
 
-        projectService.createProject(project, user.getId());
+        try {
+            projectService.createProject(project, user.getId());
+        } catch (InvalidInputException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "project-form";
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
 
         if (project.getParentProjectId() != null) {
             return "redirect:/projects/" + project.getParentProjectId();
@@ -107,11 +117,16 @@ public class ProjectController {
 
         Project project = projectService.getProject(id, user.getId());
 
-        model.addAttribute("project", project);
-        model.addAttribute("subProjects", projectService.getSubProject(id, user.getId()));
-        model.addAttribute("tasks", taskService.getTasks(id, user.getId()));
-        model.addAttribute("members", projectService.getMembers(id, user.getId()));
-        model.addAttribute("allocations", taskService.getAllocationsByProject(id, user.getId()));
+        try {
+            model.addAttribute("project", project);
+            model.addAttribute("subProjects", projectService.getSubProject(id, user.getId()));
+            model.addAttribute("tasks", taskService.getTasks(id, user.getId()));
+            model.addAttribute("members", projectService.getMembers(id, user.getId()));
+            model.addAttribute("allocations", taskService.getAllocationsByProject(id, user.getId()));
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
+
 
         return "project-details";
     }
@@ -127,20 +142,32 @@ public class ProjectController {
 
         Project project = projectService.getProject(id, user.getId());
 
-        model.addAttribute("project", project);
+        try {
+            model.addAttribute("project", project);
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
+
 
         return "project-form";
     }
 
     @PostMapping("/projects/{id}/edit")
-    public String updateProject(@PathVariable int id, @ModelAttribute Project project,HttpSession session) {
+    public String updateProject(@PathVariable int id, @ModelAttribute Project project,HttpSession session, Model model) {
         User user = getLoggedInUser(session);
         if(user == null) {
             return "redirect:/login";
         }
         project.setId(id);
 
-        projectService.updateProject(project, user.getId());
+        try {
+            projectService.updateProject(project, user.getId());
+        } catch (InvalidInputException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            return "project-form";
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
 
         return "redirect:/projects/" + id;
     }
@@ -152,7 +179,12 @@ public class ProjectController {
         if (user == null) {
             return "redirect:/login";
         }
-        projectService.deleteProject(id, user.getId());
+
+        try {
+            projectService.deleteProject(id, user.getId());
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects";
+        }
 
         return "redirect:/projects";
     }
@@ -164,7 +196,12 @@ public class ProjectController {
             return "redirect:/login";
         }
 
-        projectService.addMember(id, userId, user.getId());
+        try {
+            projectService.addMember(id, userId, user.getId());
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects/" + id;
+        }
+
 
         return "redirect:/projects/" + id;
     }
@@ -175,7 +212,13 @@ public class ProjectController {
         if (user == null) {
             return "redirect:/login";
         }
-        projectService.removeMember(id, userId, user.getId());
+
+        try {
+            projectService.removeMember(id, userId, user.getId());
+        } catch (SmartPlannerException e) {
+            return "redirect:/projects/" + id;
+        }
+
 
         return "redirect:/projects/" + id;
     }
