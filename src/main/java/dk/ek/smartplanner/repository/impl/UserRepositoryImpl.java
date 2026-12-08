@@ -21,6 +21,19 @@ public class UserRepositoryImpl implements UserRepository {
         jdbcTemplate.update(sql, user.getName(), user.getEmail(), user.getPasswordHash(), user.getRole());
     }
 
+    @Override
+    public User findById(int id) {
+
+        String sql = "SELECT * FROM users WHERE id = ?";
+
+        List<User> users = jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(User.class), id);
+
+        if (users.isEmpty()) {
+            return null;
+        }
+        return users.get(0);
+    }
+
     public User findByEmail(String email) {
 
         String sql = "SELECT * FROM users WHERE email = ?";

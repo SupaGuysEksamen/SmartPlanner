@@ -23,6 +23,22 @@ public class DashboardController {
         return (User) session.getAttribute(SESSION_USER);
     }
 
+    @GetMapping("/dashboard")
+    public String showOverview(HttpSession session, Model model) {
+        User user = getLoggedInUser(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("dashboardProjects", dashboardService.getDashboardProjects(user.getId()));
+        model.addAttribute("activeProjectCount", dashboardService.getActiveProjectCount(user.getId()));
+        model.addAttribute("totalEstimatedHours", dashboardService.calculateTotalHoursForUser(user.getId()));
+        model.addAttribute("projectsNearDeadlineCount", dashboardService.getProjectsNearDeadlineCount(user.getId()));
+
+        return "dashboard";
+    }
+
+
     @GetMapping("/projects/{id}/dashboard")
     public String showDashboard(@PathVariable int id, HttpSession session, Model model){
 
@@ -30,12 +46,18 @@ public class DashboardController {
         if (user == null) {
             return "redirect:/login";
         }
-        model.addAttribute("totalHours", dashboardService.calculateTotalHours(id, user.getId()));
-        model.addAttribute("dailyHoursNeeded", dashboardService.calculateDailyHoursNeeded(id, user.getId()));
-        model.addAttribute("workloadPerEmployee", dashboardService.calculateWorkloadPerEmployee(id, user.getId()));
-        model.addAttribute("workloadPerCompetence", dashboardService.calculateWorkloadPerCompetence(id, user.getId()));
-        model.addAttribute("projectStatus", dashboardService.getProjectStatus(id, user.getId()));
 
-        return "dashboard";
+        try {
+            model.addAttribute("totalHours", dashboardService.calculateTotalHours(id, user.getId()));
+
+            model.addAttribute("dailyHoursNeeded", dashboardService.calculateDailyHoursNeeded(id, user.getId()));
+            model.addAttribute("workloadPerEmployee", dashboardService.calculateWorkloadPerEmployee(id, user.getId()));
+            model.addAttribute("workloadPerCompetence", dashboardService.calculateWorkloadPerCompetence(id, user.getId()));
+            model.addAttribute("projectStatus", dashboardService.getProjectStatus(id, user.getId()));
+
+        } catch (IllegalArgumentException e) {
+            return "redirect:/projects";
+        }
+        return "project-dashboard";
     }
 }
