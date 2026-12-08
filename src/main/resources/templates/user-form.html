@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title>Smart Planner - Opret bruger</title>
+</head>
+<body>
+
+<main class="login-page">
+
+    <section class="login-container">
+
+        <div class="login-header">
+            <h1>Smart Planner</h1>
+            <h2>Opret bruger</h2>
+            <p>Opret en ny brugerkonto</p>
+        </div>
+
+        <div th:if="${success}" class="success-message">
+            Brugeren er blevet oprettet.
+        </div>
+
+        <div th:if="${errorMessage}"
+             class="error-message"
+             th:text="${errorMessage}">
+        </div>
+
+        <form th:action="@{/users}" method="post">
+
+            <div class="form-group">
+                <label for="name">Fulde navn</label>
+
+                <input type="text"
+                       id="name"
+                       name="name"
+                       th:value="${name}"
+                       placeholder="Indtast brugerens navn"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">E-mail</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       th:value="${email}"
+                       placeholder="Indtast brugerens e-mail"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Adgangskode</label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       placeholder="Indtast adgangskode"
+                       autocomplete="new-password"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label for="role">Brugerrolle</label>
+
+                <select id="role" name="role" required>
+
+                    <option value="">Vælg brugerrolle</option>
+
+                    <option value="PROJECT_MANAGER"
+                            th:selected="${selectedRole == 'PROJECT_MANAGER'}">
+                        Projektleder
+                    </option>
+
+                    <option value="IT_ADMIN"
+                            th:selected="${selectedRole == 'IT_ADMIN'}">
+                        IT-administrator
+                    </option>
+
+                </select>
+            </div>
+
+            <button type="submit" class="button button-primary">
+                Opret bruger
+            </button>
+
+        </form>
+
+    </section>
+
+</main>
+
+</body>
+</html>

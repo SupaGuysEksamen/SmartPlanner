@@ -15,4 +15,6 @@ public interface EmployeeRepository extends CrudRepository<Employee> {
     void addCompetence(int employeeId, int competenceId);
 
     void removeCompetence(int employeeId, int competenceId);
+
+    List<Employee> findAll();
 }

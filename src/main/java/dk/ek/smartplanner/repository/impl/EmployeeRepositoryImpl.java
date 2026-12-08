@@ -84,4 +84,10 @@ public class EmployeeRepositoryImpl implements EmployeeRepository {
 
         jdbcTemplate.update(sql, employeeId, competenceId);
     }
+
+    public List<Employee> findAll() {
+        String sql = "SELECT * FROM employee";
+
+        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Employee.class));
+    }
 }

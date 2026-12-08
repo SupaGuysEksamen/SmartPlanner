@@ -29,4 +29,10 @@ public class CompetenceRepositoryImpl implements CompetenceRepository {
 
         return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(Competence.class));
     }
+
+    public void create(Competence competence) {
+        String sql = "INSERT INTO competence(id, name) VALUES (?, ?)";
+
+        jdbcTemplate.update(sql, competence.getId(), competence.getName());
+    }
 }
