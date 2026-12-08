@@ -10,8 +10,11 @@ import dk.ek.smartplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 import java.math.BigDecimal;
+
+
 
 @Controller
 public class TaskController {
@@ -32,11 +35,11 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/new")
-    public String showCreateForm(@RequestParam int projectId, @RequestParam(required = false) Integer parentTaskId,HttpSession session, Model model) {
+    public String showCreateForm(@RequestParam int projectId, @RequestParam(required = false) Integer parentTaskId, HttpSession session, Model model) {
 
         User user = getLoggedInUser(session);
 
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
 
@@ -71,13 +74,13 @@ public class TaskController {
     @GetMapping("/tasks/{id}")
     public String showTask(@PathVariable int id, HttpSession session, Model model) {
         User user = getLoggedInUser(session);
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
         try {
             Task task = taskService.getTaskById(id, user.getId());
             model.addAttribute("task", task);
-            model.addAttribute("subTasks", taskService.getSubTasks(id,user.getId()));
+            model.addAttribute("subTasks", taskService.getSubTasks(id, user.getId()));
             model.addAttribute("totalHours", taskService.getTotalHours(task));
             model.addAttribute("assignments", taskService.getAssignments(id));
             model.addAttribute("employees", employeeService.getAllEmployees());
@@ -89,11 +92,11 @@ public class TaskController {
     }
 
     @GetMapping("/tasks/{id}/edit")
-    public String showEditForm(@PathVariable int id, HttpSession session, Model model){
+    public String showEditForm(@PathVariable int id, HttpSession session, Model model) {
 
         User user = getLoggedInUser(session);
 
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
 
@@ -109,11 +112,11 @@ public class TaskController {
 
 
     @PostMapping("/tasks/{id}/edit")
-    public String updateTask(@PathVariable int id, @ModelAttribute Task task, HttpSession session, Model model){
+    public String updateTask(@PathVariable int id, @ModelAttribute Task task, HttpSession session, Model model) {
 
         User user = getLoggedInUser(session);
 
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
 
@@ -131,11 +134,11 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{id}/delete")
-    public String deleteTask(@PathVariable int id, HttpSession session){
+    public String deleteTask(@PathVariable int id, HttpSession session) {
 
         User user = getLoggedInUser(session);
 
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
 
@@ -151,11 +154,11 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{id}/assign")
-    public String assignToEmployee(@PathVariable int id, @RequestParam int employeeId, @RequestParam BigDecimal allocatedHours, HttpSession session){
+    public String assignToEmployee(@PathVariable int id, @RequestParam int employeeId, @RequestParam BigDecimal allocatedHours, HttpSession session) {
 
         User user = getLoggedInUser(session);
 
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
 
@@ -170,11 +173,11 @@ public class TaskController {
     }
 
     @PostMapping("/tasks/{id}/unassign")
-    public String removeFromEmployee(@PathVariable int id, @RequestParam int employeeId, HttpSession session){
+    public String removeFromEmployee(@PathVariable int id, @RequestParam int employeeId, HttpSession session) {
 
         User user = getLoggedInUser(session);
 
-        if (user == null){
+        if (user == null) {
             return "redirect:/login";
         }
 
@@ -185,6 +188,18 @@ public class TaskController {
         } catch (SmartPlannerException e) {
             return "redirect:/tasks/" + id;
         }
-
     }
-}
+
+    @GetMapping("/resources")
+    public String showResources(HttpSession session, Model model) {
+
+        User user = getLoggedInUser(session);
+
+            if (user == null) {
+                return "redirect:/login";
+            }
+
+            model.addAttribute("assignments", List.of());
+            return "resources";
+        }
+    }
