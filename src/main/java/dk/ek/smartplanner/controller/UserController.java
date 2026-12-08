@@ -1,5 +1,6 @@
 package dk.ek.smartplanner.controller;
 
+import dk.ek.smartplanner.exception.InvalidLoginException;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.service.UserService;
 import jakarta.servlet.http.HttpSession;
@@ -31,8 +32,8 @@ public class UserController {
         User user;
         try {
             user = userService.Login(email, password);
-        } catch (IllegalArgumentException e) {
-            model.addAttribute("errorMessage", "Forkert email eller adgangskode");
+        } catch (InvalidLoginException e) {
+            model.addAttribute("errorMessage", e.getMessage());
             return "login";
         }
 
