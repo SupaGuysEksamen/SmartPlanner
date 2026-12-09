@@ -119,6 +119,29 @@ public class DashboardService {
         return workload;
     }
 
+
+    // udregner den samlede arbejdsbelastning (timmer) for medarbejder der indgår i userens hovedprojekter
+    public Map<Employee, BigDecimal> calculateTotalWorkloadPerEmployee(int requesterId){
+
+        Map<Employee, BigDecimal> totalWorkload = new HashMap<>();
+
+        for (Employee employee : employeeRepository.findAll()){
+            totalWorkload.put(employee, BigDecimal.ZERO);
+        }
+
+        for (Project project : getDashboardProjects(requesterId)){
+            Map<Employee, BigDecimal> projectWorkload = calculateWorkloadPerEmployee(project.getId(), requesterId);
+
+            for (Employee employee : totalWorkload.keySet()){
+                BigDecimal currentHours = totalWorkload.get(employee);
+                BigDecimal projectHours = projectWorkload.getOrDefault(employee, BigDecimal.ZERO);
+                totalWorkload.put(employee, currentHours.add(projectHours));
+            }
+        }
+
+        return totalWorkload;
+    }
+
     public Map<Competence, BigDecimal> calculateWorkloadPerCompetence(int projectId, int requesterId) {
 
         checkAccess(projectId, requesterId);
