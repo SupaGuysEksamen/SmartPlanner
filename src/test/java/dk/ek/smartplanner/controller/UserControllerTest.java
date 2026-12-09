@@ -29,13 +29,17 @@ class UserControllerTest {
     @Test
     void showLogin_returnsLoginView() throws Exception {
 
-        mockMvc.perform(get("/login")).andExpect(status().isOk()).andExpect(view().name("login"));
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("login"));
     }
 
     @Test
     void home_redirectsToLogin() throws Exception {
 
-        mockMvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
@@ -46,7 +50,9 @@ class UserControllerTest {
         when(userService.Login("Bente.Larsen@mail.dk","password444")).thenReturn(user);
 
         mockMvc.perform(post("/login").param("email","Bente.Larsen@mail.dk").param("password","password444"))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/dashboard")).andExpect(request().sessionAttribute("user",user));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(request().sessionAttribute("user",user));
 
     }
 
@@ -55,9 +61,12 @@ class UserControllerTest {
 
         when(userService.Login("Lars.Henriksen@mail.dk","wrong123")).thenThrow(new InvalidLoginException());
 
-        mockMvc.perform(post("/login").param("email", "Lars.Henriksen@mail.dk").param("password","wrong123"))
+        mockMvc.perform(post("/login")
+                        .param("email", "Lars.Henriksen@mail.dk")
+                        .param("password","wrong123"))
                 .andExpect(status().isOk()).andExpect(view().name("login"))
-                .andExpect(model().attribute("errorMessage", "Wrong email or password")).andExpect(request().sessionAttributeDoesNotExist("user"));
+                .andExpect(model().attribute("errorMessage", "Wrong email or password"))
+                .andExpect(request().sessionAttributeDoesNotExist("user"));
     }
 
     @Test
@@ -68,7 +77,10 @@ class UserControllerTest {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("user", user);
 
-        mockMvc.perform(post("/logout").session(session)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(post("/logout")
+                .session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
 
         assertTrue(session.isInvalid());
     }
@@ -76,7 +88,9 @@ class UserControllerTest {
     @Test
     void showCreateUserForm_ifNotLoggedIn_redirectsLogin() throws Exception {
 
-        mockMvc.perform(get("/user/new")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+        mockMvc.perform(get("/user/new"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
@@ -84,7 +98,9 @@ class UserControllerTest {
 
         User user = new User(1, "Bente Larsen", "Bente.Larsen@mail.dk","password444","EMPLOYEE");
 
-        mockMvc.perform(get("/users/new").sessionAttr("user",user)).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/dashbaord"));
+        mockMvc.perform(get("/users/new").sessionAttr("user",user))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashbaord"));
 
     }
 
@@ -93,7 +109,10 @@ class UserControllerTest {
 
         User admin = new User(2,"Admin Bente","BenteAdmin@mail.dk","password321","IT_ADMIN");
 
-        mockMvc.perform(get("/users/new").sessionAttr("user", admin)).andExpect(status().isOk()).andExpect(view().name("user-form")).andExpect(model().attribute("sucess",false));
+        mockMvc.perform(get("/users/new").sessionAttr("user", admin))
+                .andExpect(status().isOk())
+                .andExpect(view().name("user-form"))
+                .andExpect(model().attribute("sucess",false));
 
     }
 
