@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="da" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -5,6 +6,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Projekt detaljer</title>
+
+    <style>
+        .task-assignment-row td {
+            background: #f8fafc;
+            padding: 16px 20px;
+        }
+
+        .task-assignment-form {
+            display: flex;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 16px;
+            max-width: 760px;
+        }
+
+        .task-assignment-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 200px;
+        }
+
+        .task-assignment-field label {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .task-assignment-field select,
+        .task-assignment-field input {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+
+        .task-assignment-form button {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 700px) {
+            .task-assignment-form {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .task-assignment-field {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -19,7 +70,6 @@
         <section class="page-header">
 
             <div>
-
                 <a th:href="@{/projects}" class="back-link">
                     Tilbage til projekter
                 </a>
@@ -29,7 +79,6 @@
                 </h1>
 
                 <p>Projektoversigt og detaljer</p>
-
             </div>
 
             <div class="page-actions">
@@ -261,10 +310,6 @@
 
                     <td>
 
-                        <a th:href="@{/tasks/{id}(id=${task.id})}">
-                            Vis
-                        </a>
-
                         <a th:href="@{/tasks/{id}/edit(id=${task.id})}">
                             Rediger
                         </a>
@@ -283,45 +328,56 @@
 
                 </tr>
 
-                <tr th:each="subtask : ${tasks}"
-                    th:if="${subtask.parentTaskId == task.id}">
+                <tr th:if="${#lists.contains(assignableTaskIds, task.id)}"
+                    class="task-assignment-row">
 
-                    <td th:text="${subtask.name}">
-                        Underopgave
-                    </td>
+                    <td colspan="6">
 
-                    <td th:text="${subtask.status}">
-                        PLANNED
-                    </td>
+                        <form class="task-assignment-form"
+                              th:action="@{/tasks/{id}/assign(id=${task.id})}"
+                              method="post">
 
-                    <td th:text="${subtask.startDate != null ? subtask.startDate : '-'}">
-                        Startdato
-                    </td>
+                            <div class="task-assignment-field">
 
-                    <td th:text="${subtask.endDate != null ? subtask.endDate : '-'}">
-                        Slutdato
-                    </td>
+                                <label th:for="${'employee-' + task.id}">
+                                    Medarbejder
+                                </label>
 
-                    <td th:text="${subtask.estimatedHours}">
-                        0
-                    </td>
+                                <select name="employeeId"
+                                        th:id="${'employee-' + task.id}"
+                                        required>
 
-                    <td>
+                                    <option value="" disabled selected>
+                                        Vælg medarbejder
+                                    </option>
 
-                        <a th:href="@{/tasks/{id}(id=${subtask.id})}">
-                            Vis
-                        </a>
+                                    <option th:each="employee : ${employees}"
+                                            th:value="${employee.id}"
+                                            th:text="${employee.name}">
+                                    </option>
 
-                        <a th:href="@{/tasks/{id}/edit(id=${subtask.id})}">
-                            Rediger
-                        </a>
+                                </select>
 
-                        <form th:action="@{/tasks/{id}/delete(id=${subtask.id})}"
-                              method="post"
-                              onsubmit="return confirm('Er du sikker på, at du vil slette denne underopgave?')">
+                            </div>
 
-                            <button type="submit" class="button button-danger">
-                                Slet underopgave
+                            <div class="task-assignment-field">
+
+                                <label th:for="${'hours-' + task.id}">
+                                    Tildelte timer
+                                </label>
+
+                                <input type="number"
+                                       name="allocatedHours"
+                                       th:id="${'hours-' + task.id}"
+                                       step="0.01"
+                                       min="0.01"
+                                       placeholder="Timer"
+                                       required>
+
+                            </div>
+
+                            <button type="submit" class="button button-primary">
+                                Tildel medarbejder
                             </button>
 
                         </form>
@@ -329,6 +385,111 @@
                     </td>
 
                 </tr>
+
+                <th:block th:each="subtask : ${tasks}"
+                          th:if="${subtask.parentTaskId == task.id}">
+
+                    <tr>
+
+                        <td th:text="${subtask.name}">
+                            Underopgave
+                        </td>
+
+                        <td th:text="${subtask.status}">
+                            PLANNED
+                        </td>
+
+                        <td th:text="${subtask.startDate != null ? subtask.startDate : '-'}">
+                            Startdato
+                        </td>
+
+                        <td th:text="${subtask.endDate != null ? subtask.endDate : '-'}">
+                            Slutdato
+                        </td>
+
+                        <td th:text="${subtask.estimatedHours}">
+                            0
+                        </td>
+
+                        <td>
+
+                            <a th:href="@{/tasks/{id}/edit(id=${subtask.id})}">
+                                Rediger
+                            </a>
+
+                            <form th:action="@{/tasks/{id}/delete(id=${subtask.id})}"
+                                  method="post"
+                                  onsubmit="return confirm('Er du sikker på, at du vil slette denne underopgave?')">
+
+                                <button type="submit" class="button button-danger">
+                                    Slet underopgave
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    <tr th:if="${#lists.contains(assignableTaskIds, subtask.id)}"
+                        class="task-assignment-row">
+
+                        <td colspan="6">
+
+                            <form class="task-assignment-form"
+                                  th:action="@{/tasks/{id}/assign(id=${subtask.id})}"
+                                  method="post">
+
+                                <div class="task-assignment-field">
+
+                                    <label th:for="${'employee-' + subtask.id}">
+                                        Medarbejder
+                                    </label>
+
+                                    <select name="employeeId"
+                                            th:id="${'employee-' + subtask.id}"
+                                            required>
+
+                                        <option value="" disabled selected>
+                                            Vælg medarbejder
+                                        </option>
+
+                                        <option th:each="employee : ${employees}"
+                                                th:value="${employee.id}"
+                                                th:text="${employee.name}">
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="task-assignment-field">
+
+                                    <label th:for="${'hours-' + subtask.id}">
+                                        Tildelte timer
+                                    </label>
+
+                                    <input type="number"
+                                           name="allocatedHours"
+                                           th:id="${'hours-' + subtask.id}"
+                                           step="0.01"
+                                           min="0.01"
+                                           placeholder="Timer"
+                                           required>
+
+                                </div>
+
+                                <button type="submit" class="button button-primary">
+                                    Tildel medarbejder
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                </th:block>
 
                 </tbody>
 
@@ -349,7 +510,6 @@
                 <div>
                     <h2>Medarbejderfordeling</h2>
                     <p>Medarbejdere og deres tilknyttede opgaver</p>
-                    <p>Du kan administrere tildelinger via den enkelte opgaves visningsside.</p>
                 </div>
 
             </div>
@@ -361,6 +521,7 @@
                     <th>Opgave</th>
                     <th>Medarbejder</th>
                     <th>Tildelte timer</th>
+                    <th>Handlinger</th>
                 </tr>
                 </thead>
 
@@ -380,13 +541,31 @@
                         0
                     </td>
 
+                    <td>
+
+                        <form th:action="@{/tasks/{id}/unassign(id=${allocation.taskId})}"
+                              method="post"
+                              onsubmit="return confirm('Er du sikker på, at du vil fjerne medarbejderen fra opgaven?')">
+
+                            <input type="hidden"
+                                   name="employeeId"
+                                   th:value="${allocation.employeeId}">
+
+                            <button type="submit" class="button button-danger">
+                                Fjern medarbejder
+                            </button>
+
+                        </form>
+
+                    </td>
+
                 </tr>
 
                 </tbody>
 
                 <tbody th:if="${#lists.isEmpty(allocations)}">
                 <tr>
-                    <td colspan="3">
+                    <td colspan="4">
                         Ingen medarbejdere eller opgaver at vise.
                     </td>
                 </tr>

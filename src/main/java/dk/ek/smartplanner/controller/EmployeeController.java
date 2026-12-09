@@ -24,7 +24,11 @@ public class EmployeeController {
 
     @GetMapping("/employees")
     public String showEmployees(Model model) {
-        model.addAttribute("employees", employeeService.getAllEmployees());
+
+        List<Employee> employees = employeeService.getAllEmployees();
+
+        model.addAttribute("employees", employees);
+        model.addAttribute("employeeCompetences", employeeService.getCompetencesForEmployees(employees));
 
         return "employees";
     }
@@ -51,18 +55,6 @@ public class EmployeeController {
         }
 
         return "redirect:/employees";
-    }
-
-    @GetMapping("/employees/{id}")
-    public String showEmployee(@PathVariable int id, Model model) {
-        Employee employee = employeeService.getEmployee(id);
-        if (employee == null) {
-            return "redirect:/employees";
-        }
-
-        model.addAttribute("employee", employee);
-
-        return "employee-detail";
     }
 
     @GetMapping("/employees/{id}/edit")

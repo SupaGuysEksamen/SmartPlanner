@@ -5,7 +5,6 @@ import dk.ek.smartplanner.exception.SmartPlannerException;
 import dk.ek.smartplanner.model.Task;
 import org.springframework.ui.Model;
 import dk.ek.smartplanner.model.User;
-import dk.ek.smartplanner.service.EmployeeService;
 import dk.ek.smartplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -22,12 +21,9 @@ public class TaskController {
     private static final String SESSION_USER = "user";
 
     private final TaskService taskService;
-    private final EmployeeService employeeService;
 
-
-    public TaskController(TaskService taskService, EmployeeService employeeService) {
+    public TaskController(TaskService taskService) {
         this.taskService = taskService;
-        this.employeeService = employeeService;
     }
 
     private User getLoggedInUser(HttpSession session) {
@@ -64,31 +60,10 @@ public class TaskController {
             model.addAttribute("errorMessage", e.getMessage());
             return "task-form";
         } catch (SmartPlannerException e) {
-            return "reidrect:/projects";
-        }
-
-        return "redirect:/projects/" + task.getProjectId();
-    }
-
-
-    @GetMapping("/tasks/{id}")
-    public String showTask(@PathVariable int id, HttpSession session, Model model) {
-        User user = getLoggedInUser(session);
-        if (user == null) {
-            return "redirect:/login";
-        }
-        try {
-            Task task = taskService.getTaskById(id, user.getId());
-            model.addAttribute("task", task);
-            model.addAttribute("subTasks", taskService.getSubTasks(id, user.getId()));
-            model.addAttribute("totalHours", taskService.getTotalHours(task));
-            model.addAttribute("assignments", taskService.getAssignments(id));
-            model.addAttribute("employees", employeeService.getAllEmployees());
-        } catch (SmartPlannerException e) {
             return "redirect:/projects";
         }
 
-        return "task-details";
+        return "redirect:/projects/" + task.getProjectId();
     }
 
     @GetMapping("/tasks/{id}/edit")
@@ -167,7 +142,7 @@ public class TaskController {
             taskService.assignToEmployee(id, employeeId, allocatedHours, user.getId());
             return "redirect:/projects/" + projectId;
         } catch (SmartPlannerException e) {
-            return "redirect:/tasks/" + id;
+            return "redirect:/projects";
         }
 
     }
@@ -186,7 +161,7 @@ public class TaskController {
             taskService.removeFromEmployee(id, employeeId, user.getId());
             return "redirect:/projects/" + projectId;
         } catch (SmartPlannerException e) {
-            return "redirect:/tasks/" + id;
+            return "redirect:/projects";
         }
     }
 
@@ -199,7 +174,7 @@ public class TaskController {
                 return "redirect:/login";
             }
 
-            model.addAttribute("assignments", List.of());
+            model.addAttribute("assignments", taskService.getAllocationsForUser(user.getId()));
             return "resources";
         }
     }

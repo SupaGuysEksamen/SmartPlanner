@@ -1,5 +1,10 @@
 package dk.ek.smartplanner.controller;
 
+import dk.ek.smartplanner.model.Project;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import dk.ek.smartplanner.exception.SmartPlannerException;
 import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.service.DashboardService;
@@ -26,16 +31,23 @@ public class DashboardController {
 
     @GetMapping("/dashboard")
     public String showOverview(HttpSession session, Model model) {
+
         User user = getLoggedInUser(session);
+
         if (user == null) {
             return "redirect:/login";
         }
 
-        model.addAttribute("dashboardProjects", dashboardService.getDashboardProjects(user.getId()));
+        List<Project> dashboardProjects = dashboardService.getDashboardProjects(user.getId());
+
+        Map<Integer, BigDecimal> projectHours = dashboardService.getProjectHours(dashboardProjects, user.getId());
+
+        model.addAttribute("dashboardProjects", dashboardProjects);
+        model.addAttribute("projectHours", projectHours);
         model.addAttribute("activeProjectCount", dashboardService.getActiveProjectCount(user.getId()));
         model.addAttribute("totalEstimatedHours", dashboardService.calculateTotalHoursForUser(user.getId()));
         model.addAttribute("projectsNearDeadlineCount", dashboardService.getProjectsNearDeadlineCount(user.getId()));
-        model.addAttribute("totalWorkloadPerEmployee", dashboardService.calculateTotalWorkloadPerEmployee(user.getId()));
+        model.addAttribute("workloadOverview", dashboardService.getWorkloadOverview(user.getId()));
 
         return "dashboard";
     }

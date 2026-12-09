@@ -9,7 +9,9 @@ import dk.ek.smartplanner.repository.EmployeeRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 //Servicen for medarbejdere og påsætning af kompetencer
 @Service
@@ -45,6 +47,9 @@ public class EmployeeService {
         return competenceIds;
     }
 
+    public List<Competence> getCompetences(int employeeId) {
+        return competenceRepository.findByEmployeeId(employeeId);
+    }
 
     // Metode til at oprette en mearbejder, hvis ikke gyldigt, vil der kastes exceptions
     public void createEmployee(Employee employee, List<Integer> competenceIds) {
@@ -147,5 +152,20 @@ public class EmployeeService {
             }
         }
         return false;
+    }
+
+    public Map<Integer, List<Competence>> getCompetencesForEmployees(
+            List<Employee> employees) {
+
+        Map<Integer, List<Competence>> employeeCompetences = new HashMap<>();
+
+        for (Employee employee : employees) {
+            List<Competence> competences =
+                    competenceRepository.findByEmployeeId(employee.getId());
+
+            employeeCompetences.put(employee.getId(), competences);
+        }
+
+        return employeeCompetences;
     }
 }

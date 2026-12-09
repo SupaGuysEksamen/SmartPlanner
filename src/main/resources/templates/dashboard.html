@@ -93,7 +93,7 @@
                     </td>
 
                     <td>
-                        <span th:text="${project.estimatedHours}"></span>
+                        <span th:text="${projectHours[project.id]}"></span>
                         timer
                     </td>
 
@@ -126,8 +126,8 @@
                 <thead>
                 <tr>
                     <th>Medarbejder</th>
-                    <th>Allokerede timer</th>
-                    <th>Kapacitet</th>
+                    <th>Timer pr. uge</th>
+                    <th>Kapacitet pr. uge</th>
                     <th>Belastning</th>
                 </tr>
                 </thead>
