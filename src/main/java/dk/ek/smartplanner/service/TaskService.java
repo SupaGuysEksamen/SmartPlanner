@@ -187,6 +187,8 @@ public class TaskService {
 
                     Map<String, Object> allocation = new HashMap<>();
 
+                    allocation.put("taskId", task.getId());
+                    allocation.put("employeeId", employee.getId());
                     allocation.put("taskName", task.getName());
                     allocation.put("employeeName", employee.getName());
                     allocation.put("allocatedHours", assignment.getAllocatedHours());
@@ -288,5 +290,65 @@ public class TaskService {
         }
 
         throw new UnauthorizedAccessException();
+    }
+
+    public List<Integer> getAssignableTaskIds(int projectId, int requesterId) {
+
+        checkAccess(projectId, requesterId);
+
+        List<Integer> assignableTaskIds = new ArrayList<>();
+
+        for (Task task : taskRepository.findByProjectId(projectId)) {
+            if (taskRepository.findByParentTaskId(task.getId()).isEmpty()) {
+                assignableTaskIds.add(task.getId());
+            }
+        }
+
+        return assignableTaskIds;
+    }
+
+    public List<Map<String, Object>> getAllocationsForUser(int requesterId) {
+
+        List<Map<String, Object>> allocations = new ArrayList<>();
+
+        List<Project> projects = projectRepository.findTopLevelByUserId(requesterId);
+
+        for (Project project : projects) {
+            addAllocationsForProject(project, allocations);
+        }
+
+        return allocations;
+    }
+
+    private void addAllocationsForProject(Project project,
+                                          List<Map<String, Object>> allocations) {
+
+        for (Task task : taskRepository.findByProjectId(project.getId())) {
+
+            List<TaskAssignment> assignments =
+                    taskAssignmentRepository.findByTaskId(task.getId());
+
+            for (TaskAssignment assignment : assignments) {
+
+                Employee employee =
+                        employeeRepository.findById(assignment.getEmployeeId());
+
+                if (employee != null) {
+
+                    Map<String, Object> allocation = new HashMap<>();
+
+                    allocation.put("employeeName", employee.getName());
+                    allocation.put("projectName", project.getName());
+                    allocation.put("taskName", task.getName());
+                    allocation.put("allocatedHours", assignment.getAllocatedHours());
+
+                    allocations.add(allocation);
+                }
+            }
+        }
+
+        for (Project subProject : projectRepository.findByParentProjectId(project.getId())) {
+            addAllocationsForProject(subProject, allocations);
+        }
     }
 }

@@ -54,24 +54,24 @@
                 </thead>
 
                 <tbody>
-
                 <tr th:each="assignment : ${assignments}">
 
-                    <td th:text="${assignment.employee.name}">
+                    <td th:text="${assignment.employeeName}">
                         Medarbejder
                     </td>
 
-                    <td th:text="${assignment.project.name}">
+                    <td th:text="${assignment.projectName}">
                         Projekt
                     </td>
 
-                    <td th:text="${assignment.task.name}">
+                    <td th:text="${assignment.taskName}">
                         Opgave
                     </td>
 
                     <td th:text="${assignment.allocatedHours}">
                         0
                     </td>
+
                 </tr>
 
                 <tr th:if="${#lists.isEmpty(assignments)}">
@@ -79,7 +79,6 @@
                         Ingen medarbejdere er tilknyttet opgaver.
                     </td>
                 </tr>
-
                 </tbody>
 
             </table>

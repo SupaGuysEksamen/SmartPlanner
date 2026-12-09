@@ -1,7 +1,7 @@
 package dk.ek.smartplanner.controller;
 
 import java.util.List;
-
+import dk.ek.smartplanner.service.EmployeeService;
 import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.exception.SmartPlannerException;
 import dk.ek.smartplanner.model.Project;
@@ -21,10 +21,12 @@ public class ProjectController {
 
     private final ProjectService projectService;
     private final TaskService taskService;
+    private final EmployeeService employeeService;
 
-    public ProjectController(ProjectService projectService, TaskService taskService) {
+    public ProjectController(ProjectService projectService, TaskService taskService, EmployeeService employeeService) {
         this.projectService = projectService;
         this.taskService = taskService;
+        this.employeeService = employeeService;
     }
 
     private User getLoggedInUser(HttpSession session) {
@@ -115,14 +117,16 @@ public class ProjectController {
             return "redirect:/login";
         }
 
-        Project project = projectService.getProject(id, user.getId());
-
         try {
+            Project project = projectService.getProject(id, user.getId());
+
             model.addAttribute("project", project);
             model.addAttribute("subProjects", projectService.getSubProject(id, user.getId()));
             model.addAttribute("tasks", taskService.getTasks(id, user.getId()));
             model.addAttribute("members", projectService.getMembers(id, user.getId()));
             model.addAttribute("allocations", taskService.getAllocationsByProject(id, user.getId()));
+            model.addAttribute("employees", employeeService.getAllEmployees());
+            model.addAttribute("assignableTaskIds", taskService.getAssignableTaskIds(id, user.getId()));
         } catch (SmartPlannerException e) {
             return "redirect:/projects";
         }
@@ -140,11 +144,12 @@ public class ProjectController {
             return "redirect:/login";
         }
 
-        Project project = projectService.getProject(id, user.getId());
-
         try {
+            Project project = projectService.getProject(id, user.getId());
             model.addAttribute("project", project);
+
         } catch (SmartPlannerException e) {
+
             return "redirect:/projects";
         }
 

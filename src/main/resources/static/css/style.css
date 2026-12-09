@@ -748,4 +748,38 @@ td .button {
     .login-card {
         padding: 26px 20px;
     }
+    .task-assignment-row td {
+        background: #f8fafc;
+        padding: 16px 20px;
+    }
+
+    .task-assignment-form {
+        display: flex;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .task-assignment-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 200px;
+    }
+
+    .task-assignment-field label {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .task-assignment-field select,
+    .task-assignment-field input {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .task-assignment-form button {
+        white-space: nowrap;
+    }
 }

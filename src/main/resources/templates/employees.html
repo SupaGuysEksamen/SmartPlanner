@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="da" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -82,14 +83,18 @@
                     </td>
 
                     <td>
-                        —
+
+                        <span th:each="competence, iterStat : ${employeeCompetences[employee.id]}"
+                              th:text="${competence.name + (iterStat.last ? '' : ', ')}">
+                        </span>
+
+                        <span th:if="${#lists.isEmpty(employeeCompetences[employee.id])}">
+                            Ingen kompetencer
+                        </span>
+
                     </td>
 
                     <td>
-
-                        <a th:href="@{/employees/{id}(id=${employee.id})}">
-                            Vis
-                        </a>
 
                         <a th:href="@{/employees/{id}/edit(id=${employee.id})}">
                             Rediger
