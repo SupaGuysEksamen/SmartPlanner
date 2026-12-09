@@ -147,7 +147,7 @@ public class TaskController {
             taskService.deleteTask(id, user.getId());
             return "redirect:/projects/" + projectId;
         } catch (SmartPlannerException e) {
-            return "redirecct:/projects";
+            return "redirect:/projects";
         }
 
 
