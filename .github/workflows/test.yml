@@ -1,0 +1,29 @@
+
+name: Tests
+
+on:
+  push:
+    branches:
+      - 'development'
+  pull_request:
+    branches:
+      - 'development'
+
+jobs:
+  test:
+ 
+    runs-on: ubuntu-latest
+    steps:
+      - name: Getting the code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+  
+      - name: Run tests
+        run: mvn -B test
