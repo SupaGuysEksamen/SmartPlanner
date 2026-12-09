@@ -40,15 +40,15 @@ class ProjectRepositoryImplTest {
 
     @Test
     void create_savesProjectAndSetsGeneratedId() {
-        Project newProject = new Project(0, "Ny projekt", "Test af create",
+        Project newProject = new Project(0, "New project", "create test",
                 LocalDate.of(2026,12,1), LocalDate.of(2026,12,23), "PLANNED", null);
 
         projectRepository.create(newProject);
-        assertThat(newProject.getId()).isEqualTo(2);
+        assertThat(newProject.getId()).isEqualTo(3);
 
-        Project found = projectRepository.findById(2);
+        Project found = projectRepository.findById(3);
         assertThat(found).isNotNull();
-        assertThat(found.getName()).isEqualTo("Nyt projekt");
+        assertThat(found.getName()).isEqualTo("New project");
         assertThat(found.getEndDate()).isEqualTo(LocalDate.of(2026,12,23));
     }
 
