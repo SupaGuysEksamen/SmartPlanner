@@ -88,7 +88,7 @@ class UserControllerTest {
     @Test
     void showCreateUserForm_ifNotLoggedIn_redirectsLogin() throws Exception {
 
-        mockMvc.perform(get("/user/new"))
+        mockMvc.perform(get("/users/new"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
     }
@@ -100,7 +100,7 @@ class UserControllerTest {
 
         mockMvc.perform(get("/users/new").sessionAttr("user",user))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/dashbaord"));
+                .andExpect(redirectedUrl("/dashboard"));
 
     }
 
@@ -112,7 +112,7 @@ class UserControllerTest {
         mockMvc.perform(get("/users/new").sessionAttr("user", admin))
                 .andExpect(status().isOk())
                 .andExpect(view().name("user-form"))
-                .andExpect(model().attribute("sucess",false));
+                .andExpect(model().attribute("success",false));
 
     }
 
@@ -123,9 +123,10 @@ class UserControllerTest {
 
         mockMvc.perform(post("/users")
                 .sessionAttr("user", user)
-                .param("name", "Bente Larsen")
-                .param("password", "password444")
-                .param("role", "EMPLOYEE"))
+                        .param("name", "Bente Larsen")
+                        .param("email", "Bente.Larsen@mail.dk")
+                        .param("password", "password444")
+                        .param("role", "EMPLOYEE"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"));
 
@@ -140,13 +141,13 @@ class UserControllerTest {
 
         mockMvc.perform(post("/users")
                 .sessionAttr("user", admin)
-                .param("name","Lars Henriksen")
-                .param("email","Lars.Henriksen@mail.dk")
-                .param("password","password321")
-                .param("role","EMPLOYEE"))
+                        .param("name","Lars Henriksen")
+                        .param("email","Lars.Henriksen@mail.dk")
+                        .param("password","password321")
+                        .param("role","EMPLOYEE"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("user-form"))
-                .andExpect(model().attribute("errorMessage","Email already exists"))
+                .andExpect(model().attribute("errorMessage","This email already exists"))
                 .andExpect(model().attribute("name", "Lars Henriksen"))
                 .andExpect(model().attribute("email","Lars.Henriksen@mail.dk"))
                 .andExpect(model().attribute("selectedRole", "EMPLOYEE"));
