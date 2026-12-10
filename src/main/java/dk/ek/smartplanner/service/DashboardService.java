@@ -13,14 +13,28 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
+//Service til dashboard: udregner timer, arbejdsbelastningen og status for en projektleders projekter.
 @Service
 public class DashboardService {
 
-    // hvilke statusværdier skal vi bruge - jeg indtil videre bare brugt nogle simple værdier
+    // opgave statusværdier defineres her
     private static final String DONE = "DONE";
     private static final String TODO = "TODO";
 
-    // Definere hvornår statussen "TÆT PÅ DEADLINE" hvilket vil være 5 dage indtil deadlinen
+    // projektstatuser til projektets dashboard; lavet til konstanter, så det ikke staves forskelligt flere steder.
+    private static final String STATUS_NO_TASKS = "Ingen opgaver";
+    private static final String STATUS_FINISHED = "Afsluttet";
+    private static final String STATUS_OVERDUE = "Forsinket";
+    private static final String STATUS_CLOSE_TO_DEADLINE = "Tæt på deadline";
+    private static final String STATUS_NOT_STARTED = "Ikke påbegyndt";
+    private static final String STATUS_IN_PROGRESS = "I gang";
+
+    // Definere mængde på hvor mange timer en ansat har om ugen (37 timer)
+    // nemmere at ændre her end ned i koden - hertil udregnes procentdelen udfra de 37 timer
+    private static final BigDecimal WEEKLY_CAPACITY = BigDecimal.valueOf(37);
+
+    // Definere hvornår statussen "TÆT PÅ DEADLINE" hvilket vil være 5 dage indtil deadlinen.
+    // gør det nemmere at ændre antal af dage senere end at lede i kode, hvis programmet udvides.
     private static final int DAYS_CLOSE_TO_DEADLINE = 5;
 
     private final ProjectRepository projectRepository;
@@ -30,7 +44,7 @@ public class DashboardService {
     private final TaskService taskService;
     private final CompetenceRepository competenceRepository;
 
-
+    // kontruktør injiceres - giver adgang til nedenstående services og repositories
     public DashboardService(ProjectRepository projectRepository, TaskRepository taskRepository, TaskAssignmentRepository taskAssignmentRepository,
                             EmployeeRepository employeeRepository, TaskService taskService, CompetenceRepository competenceRepository) {
         this.projectRepository = projectRepository;
@@ -44,11 +58,13 @@ public class DashboardService {
     // Samlede timer for projektet og dets tilhørende delprojekter.
     public BigDecimal calculateTotalHours(int projectId, int requesterId) {
 
+        //først tjekker vi om brugeren har adgang til projektet
         checkAccess(projectId, requesterId);
 
+        //vi starter total timerne med 0
         BigDecimal total = BigDecimal.ZERO;
 
-        // nu lægger vi hovedopgavens timer oveni totalen
+        // Nu henter vi hovedopgaverne og lægge de timer til totalen
         for (Task task : getMainTasks(projectId)) {
 
             BigDecimal hours = taskService.getTotalHours(task);
@@ -59,51 +75,40 @@ public class DashboardService {
         return total;
     }
 
-    //Samlede timer delt med antal hverdage indtil projekts deadline
+    // Samlede timer delt med antal hverdage indtil projekts deadline
     public BigDecimal calculateDailyHoursNeeded(int projectId, int requesterId) {
 
+        // nu henter vi projektets samlede timer - med adgangstjek i "calculateTotalHours"
         BigDecimal totalHours = calculateTotalHours(projectId, requesterId);
+
+        // nu henter vi selve projektets, så kan vi se slutdatoen
         Project project = projectRepository.findById(projectId);
 
-        // EndDate/deadlinen er nødvendig for at regne det dagligtimebehov ud!
+        // slutdatoen/deadlinen er nødvendig for at regne det daglige timebehov hvis null er timebehovet 0
         if (project == null || project.getEndDate() == null) {
             return BigDecimal.ZERO;
         }
 
-        // hvor hverdage er der tilbage ind deadline
+        // tæller hverdage indtil deadlinen
         long days = countWorkdaysLeft(project);
 
-        // Del timerne med dage indtil deadlinen
+        // Deler timerne med resterende hverdage
         return totalHours.divide(BigDecimal.valueOf(days), 2, RoundingMode.HALF_UP);
     }
 
 
-    // Samlede allokerede timer pr. medarbejder på tværs af projektet og delprojekterne.
+    // Samlede tildelte timer pr. medarbejder på tværs af projektet og delprojekterne.
     public Map<Employee, BigDecimal> calculateWorkloadPerEmployee(int projectId, int requesterId) {
 
+        //adgangstjek
         checkAccess(projectId, requesterId);
 
-        Map<Integer, BigDecimal> employeeHours = new HashMap<>();
-
-        for (Task task : getAllTasks(projectId)) {
-
-            List<TaskAssignment> assignments =
-                    taskAssignmentRepository.findByTaskId(task.getId());
-
-            for (TaskAssignment assignment : assignments) {
-
-                int employeeId = assignment.getEmployeeId();
-
-                BigDecimal currentHours = employeeHours.getOrDefault(
-                        employeeId, BigDecimal.ZERO);
-
-                employeeHours.put(employeeId,
-                        currentHours.add(assignment.getAllocatedHours()));
-            }
-        }
+        //vi henter de samlede timer pr. medarbejder-id
+        Map<Integer, BigDecimal> employeeHours = getHoursPerEmployeeId(projectId);
 
         Map<Employee, BigDecimal> workload = new HashMap<>();
 
+        // vi går igennem hvert id og slår den rigtige medarbejder op i databasen
         for (Map.Entry<Integer, BigDecimal> entry : employeeHours.entrySet()) {
 
             Employee employee = employeeRepository.findById(entry.getKey());
@@ -116,61 +121,27 @@ public class DashboardService {
         return workload;
     }
 
-
-    // udregner den samlede arbejdsbelastning (timmer) for medarbejder der indgår i userens hovedprojekter
-    public Map<Employee, BigDecimal> calculateTotalWorkloadPerEmployee(int requesterId) {
-
-        Map<Employee, BigDecimal> totalWorkload = new HashMap<>();
-
-        for (Employee employee : employeeRepository.findAll()) {
-            totalWorkload.put(employee, BigDecimal.ZERO);
-        }
-
-        for (Project project : getDashboardProjects(requesterId)) {
-            Map<Employee, BigDecimal> projectWorkload = calculateWorkloadPerEmployee(project.getId(), requesterId);
-
-            for (Employee employee : totalWorkload.keySet()) {
-                BigDecimal currentHours = totalWorkload.get(employee);
-                BigDecimal projectHours = projectWorkload.getOrDefault(employee, BigDecimal.ZERO);
-                totalWorkload.put(employee, currentHours.add(projectHours));
-            }
-        }
-
-        return totalWorkload;
-    }
-
+    // samlede tildelte timer for en kompetence: timerne af alle medarbejder som har kompetencen
     public Map<Competence, BigDecimal> calculateWorkloadPerCompetence(int projectId, int requesterId) {
 
         checkAccess(projectId, requesterId);
 
-        Map<Integer, BigDecimal> employeeHours = new HashMap<>();
-
-        for (Task task : getAllTasks(projectId)) {
-
-            List<TaskAssignment> assignments =
-                    taskAssignmentRepository.findByTaskId(task.getId());
-
-            for (TaskAssignment assignment : assignments) {
-
-                int employeeId = assignment.getEmployeeId();
-
-                BigDecimal currentHours =
-                        employeeHours.getOrDefault(employeeId, BigDecimal.ZERO);
-
-                employeeHours.put(employeeId,
-                        currentHours.add(assignment.getAllocatedHours()));
-            }
-        }
+        // vi henter de samlede timer for medarbejderen i projektet
+        Map<Integer, BigDecimal> employeeHours = getHoursPerEmployeeId(projectId);
 
         Map<Competence, BigDecimal> workload = new HashMap<>();
 
+        // Vi går igennem alle kompetencer, én af gangen
         for (Competence competence : competenceRepository.findAll()) {
 
+            //hver kompetence starter på 0 timer
             BigDecimal totalHours = BigDecimal.ZERO;
 
+            // nu findes medarbejdere der har den givne kompetence.
             List<Employee> employees =
                     employeeRepository.findByCompetenceId(competence.getId());
 
+            // nu kan vi lægge alle medarbejderes timer til den kompetence.
             for (Employee employee : employees) {
 
                 totalHours = totalHours.add(
@@ -184,50 +155,49 @@ public class DashboardService {
     }
 
 
-    // metode til at skildre forskellige statusser for hinanden (Afsluttet, forsinket, tæt på deadline og ikke startet på endnu og i gang.
+    // Skildre forskellige statusser for hinanden
     public String getProjectStatus(int projectId, int requesterId) {
 
         checkAccess(projectId, requesterId);
 
+        //vi henter alle projektes opgaver
         List<Task> tasks = getAllTasks(projectId);
         Project project = projectRepository.findById(projectId);
 
         //tjekker i følgende rækkefølge
         if (tasks.isEmpty()) {
-            return "ingen opgaver";
+            return STATUS_NO_TASKS;
         }
         if (allTasksHaveStatus(tasks, DONE)) {
-            return "Afsluttet";
+            return STATUS_FINISHED;
         }
         if (isOverdue(project)) {
-            return "forsinket";
+            return STATUS_OVERDUE;
         }
 
         if (isCloseToDeadline(project)) {
-            return "Tæt på deadline";
+            return STATUS_CLOSE_TO_DEADLINE;
         }
         if (allTasksHaveStatus(tasks, TODO)) {
-            return " ikke påbegyndt";
+            return STATUS_NOT_STARTED;
         }
-        return "i gang";
+        return STATUS_IN_PROGRESS;
     }
-
 
     // private hjælpemetoder
 
 
-// Adgangstjek metode
-
-    /// Tjekker om brugeren er medlem af projektet, hvis nej kastes en custom exception.
+    // Tjekker om brugeren er medlem af projektet, hvis nej kastes en custom exception.
     private void checkAccess(int projectId, int requesterId) {
 
+        //henter projektet der skal tjekkes adgang til
         Project project = projectRepository.findById(projectId);
 
         if (project == null) {
-            throw new NotFoundException("Project", projectId);
+            throw new NotFoundException("Projektet findes ikke", projectId);
         }
 
-        //går helt til toppen og tjekker hovedprojektet (det første uden en forældre)
+        //Adgangen gives på hovedprojektet så det tjekkes hele vejen igennem deleprojektet optil hvilken hovedprojket den er en del af
         while (project.getParentProjectId() != null) {
 
             int parentId = project.getParentProjectId();
@@ -237,7 +207,8 @@ public class DashboardService {
                 throw new NotFoundException("Projektet findes ikke", parentId);
             }
         }
-        // tjekker om brugeren har adgang, der kommer kun en fejlbesked hvis der ikke er adgang.
+        // hovedprojketet hentes udfra brugerens hovedprojekter; findes projektet stopper processen
+        // ellers kastes en fejl
         for (Project myProject : projectRepository.findTopLevelByUserId(requesterId)) {
 
             if (myProject.getId() == project.getId()) {
@@ -247,12 +218,39 @@ public class DashboardService {
         throw new UnauthorizedAccessException();
     }
 
+    // samler alle tildelte timer for en medarbejders-id på tværs af projekter/delprojekter
+    private Map<Integer, BigDecimal> getHoursPerEmployeeId(int projectId){
+        Map<Integer, BigDecimal> employeeHours = new HashMap<>();
+
+        //går igennem alle projektets opgaver samt. delprojekters opgaver
+        for (Task task : getAllTasks(projectId)){
+
+            //henter medarbejdere som er tildelt opgaven plus hvor mange timer der er tildelt opgaven
+            List<TaskAssignment> assignments = taskAssignmentRepository.findByTaskId(task.getId());
+
+            for (TaskAssignment assignment : assignments) {
+
+                int employeeId = assignment.getEmployeeId();
+
+                // henter de timer, medarbejderen allerede har fået lagt sammen, starter på 0 timer
+                BigDecimal currentHours = employeeHours.getOrDefault(employeeId, BigDecimal.ZERO);
+
+                //vi lægger timerne fra denne tildeling oveni og gemmer og den nye total
+                employeeHours.put(employeeId, currentHours.add(assignment.getAllocatedHours()));
+            }
+        }
+
+        return employeeHours;
+    }
+
 
     // Samler alle opgaver i projektet og i alle dets delprojekter (rekursivt).
     private List<Task> getAllTasks(int projectId) {
+
+        // henter opgaven der hører til projektet
         List<Task> tasks = new ArrayList<>(taskRepository.findByProjectId(projectId));
 
-        // metoden klader sig selv
+        // nu finder vi delprojekterne og metoden kalder sig selv for hver af delprojekterne
         for (Project subProject : projectRepository.findByParentProjectId(projectId)) {
             tasks.addAll(getAllTasks(subProject.getId()));
         }
@@ -264,6 +262,7 @@ public class DashboardService {
     private List<Task> getMainTasks(int projectId) {
         List<Task> mainTasks = new ArrayList<>();
 
+        //vi finder hovedopgaverne ved at gå igennem og tjekke opgaverne indtil de ikke har en parentTaskId = hovedopgave
         for (Task task : getAllTasks(projectId)) {
             if (task.getParentTaskId() == null) {
                 mainTasks.add(task);
@@ -272,58 +271,61 @@ public class DashboardService {
         return mainTasks;
     }
 
-    // metode til hvornår et projekt starter
 
-    // Vi tæller fra i dage, eller fra projektets startdato, hvis projektet først starter senere.
+    // Vi tæller fra i dag, eller fra projektets startdato, hvis projektet først starter senere.
     private LocalDate getStartDate(Project project) {
         LocalDate today = LocalDate.now();
 
+        //ligger startdatoen i fremtiden som der tælles fra
         if (project.getStartDate() != null && project.getStartDate().isAfter(today)) {
             return project.getStartDate();
         }
+        // ellers tælles fra i dag af
         return today;
     }
 
-    // metode til at tælle arbejdsdage
 
-    // Tæller hverdage M -> F = 5 dage.
+    // Tæller hverdage mandag til redag = 5 dage.
     private long countWorkdays(LocalDate start, LocalDate end) {
         long days = 0;
         LocalDate date = start;
 
-        //while loop indtil vi ikke er inden slutdato
+        //while loop indtil vi ikke er indenfor deadlinen
         while (!date.isAfter(end)) {
             DayOfWeek day = date.getDayOfWeek();
 
-            //Vi vil kun tælle hverdagene altså Mandag til Fredag.
+            //Vi tæller kun dagene der ikke er lørdag og søndag.
             if (day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY) {
                 days++;
             }
 
-            // for så at gå videre til den næste dag
+            // går videre til den næste dag
             date = date.plusDays(1);
         }
         return days;
     }
 
-    // metode til at finde ud hvor mange der er tilbage ift deadline
-    // Tælle antal hverdage der er fra startdato til slutdato af projektet - der er altid mindst 1 dag tilbage!
+    // Finder, hvor mange hverdage der er tilbage til deadlinen ( der skal være minndst 1 dag)
     private long countWorkdaysLeft(Project project) {
+
+        //finder dagen vi starter med at tælle hverdagene fra feem mod deadline
         LocalDate start = getStartDate(project);
         long days = countWorkdays(start, project.getEndDate());
 
-        //ingen hverdage tilbage = overskredet deadline : så resten skal laves på dagen!
+        //ingen hverdage tilbage = overskredet deadline
+        //returnere altid 1, så der aldrig divideres med 0.
         if (days < 1) {
             return 1;
         }
         return days;
     }
 
-    //status metoder
 
-    /// Har alle opgaver den givne status? Én opgave med en anden status giver et nej.
+    // Har alle opgaver den givne status? Én opgave med en anden status giver et false.
     private boolean allTasksHaveStatus(List<Task> tasks, String status) {
         for (Task task : tasks) {
+
+            //tjekker hver opgave, hvis en opgave ikke passer tjekkes der ikke flere efterfølgende
             if (!status.equals(task.getStatus())) {
                 return false;
             }
@@ -336,6 +338,7 @@ public class DashboardService {
         if (project.getEndDate() == null) {
             return false;
         }
+        //slutdateoen skal ligge før dagen
         return project.getEndDate().isBefore(LocalDate.now());
     }
 
@@ -345,32 +348,39 @@ public class DashboardService {
             return false;
         }
 
+        //tæller hverdagene fra i dag af til deadline, og sammenligner med grænseværdien (5dage)
         long workdaysLeft = countWorkdays(LocalDate.now(), project.getEndDate());
         return workdaysLeft <= DAYS_CLOSE_TO_DEADLINE;
     }
 
+    //returnere brugerens hovedprojekter (vises på dashboardet
     public List<Project> getDashboardProjects(int requesterId) {
 
         return projectRepository.findTopLevelByUserId(requesterId);
     }
 
+    // tæller hvor mange af brugerens projekter som ikker er afsluttet/færdige
     public int getActiveProjectCount(int requesterId) {
 
         int count = 0;
 
+        //henter statussen for hver projekt og tæller dem der ikke er afsluttet
         for (Project project : getDashboardProjects(requesterId)) {
 
-            if (!getProjectStatus(project.getId(), requesterId).equals("Afsluttet")) {
+
+            if (!getProjectStatus(project.getId(), requesterId).equals(STATUS_FINISHED)) {
                 count++;
             }
         }
         return count;
     }
 
+    // samler de totale timer på tværs af brugerens hovedprojekter
     public BigDecimal calculateTotalHoursForUser(int requesterId) {
 
         BigDecimal total = BigDecimal.ZERO;
 
+        //henter hver projekts samlede timer og lægger dem sammen
         for (Project project : getDashboardProjects(requesterId)) {
 
             total = total.add(calculateTotalHours(project.getId(), requesterId));
@@ -379,13 +389,15 @@ public class DashboardService {
         return total;
     }
 
+    // tæller de ikke færdiggjorte projekter som nærmere sig deadlinedagen uden de er OVERDUE
     public int getProjectsNearDeadlineCount(int requesterId) {
 
         int count = 0;
 
+        // projekter tælles hvis de er tæt på deadline når de ikke er afsluttet.
         for (Project project : getDashboardProjects(requesterId)) {
 
-            if (!isOverdue(project) && isCloseToDeadline(project) && !getProjectStatus(project.getId(), requesterId).equals("Afsluttet")) {
+            if (!isOverdue(project) && isCloseToDeadline(project) && !getProjectStatus(project.getId(), requesterId).equals(STATUS_FINISHED)) {
                 count++;
             }
         }
@@ -393,17 +405,19 @@ public class DashboardService {
         return count;
     }
 
+    //udregner den ugentlige arbejdsbelasting for medarbejdere inklusiv procentdelen af de 37 timer
     public List<WorkloadOverview> getWorkloadOverview(int requesterId) {
 
-        BigDecimal weeklyCapacity = BigDecimal.valueOf(37);
-
+        //starter med at alle medarbejderes timer 0 (LinkedHashMap holder styr på rækkefølgen fra database over medarbejder)
         Map<Employee, BigDecimal> weeklyHoursByEmployee = new LinkedHashMap<>();
 
         for (Employee employee : employeeRepository.findAll()) {
 
+            //tilføjer timer hvis en medarbejder er tildelt timer i projekterne
             weeklyHoursByEmployee.put(employee, BigDecimal.ZERO);
         }
 
+        //henter brugerens projekter
         List<Project> projects = getDashboardProjects(requesterId);
 
         for (Project project : projects) {
@@ -411,16 +425,19 @@ public class DashboardService {
             LocalDate startDate = project.getStartDate();
             LocalDate endDate = project.getEndDate();
 
+            // springer projekter over hvis datoerne er ugyldige
             if (startDate == null || endDate == null || endDate.isBefore(startDate)) {
                 continue;
             }
 
+            // omdanner projektets dage om til uger
             long days = ChronoUnit.DAYS.between(startDate, endDate) + 1;
 
             BigDecimal projectWeeks = BigDecimal.valueOf(days).divide(BigDecimal.valueOf(7), 4, RoundingMode.HALF_UP);
 
             Map<Employee, BigDecimal> projectWorkload = calculateWorkloadPerEmployee(project.getId(), requesterId);
 
+            //automatisk fordeler en medarbejders ugentlige timer ud på projektets periode
             for (Employee employee : projectWorkload.keySet()) {
 
                 BigDecimal hours = projectWorkload.get(employee);
@@ -429,28 +446,35 @@ public class DashboardService {
 
                 BigDecimal currentWeeklyHours = weeklyHoursByEmployee.get(employee);
 
+                //findes medarbejderen ikke i projektet, startes der på 0
                 if (currentWeeklyHours == null) {
                     currentWeeklyHours = BigDecimal.ZERO;
                 }
 
+                //Vi lægger projketets ugentlige timer oveni medarbejderens ugentlige totale timer
                 weeklyHoursByEmployee.put(employee, currentWeeklyHours.add(weeklyHours));
             }
         }
+
+        //omdanner the ugentligt timer om til procenter for hver medarbejdere
         List<WorkloadOverview> overview = new ArrayList<>();
 
         for (Employee employee : weeklyHoursByEmployee.keySet()) {
 
             BigDecimal weeklyHours = weeklyHoursByEmployee.get(employee);
 
-            BigDecimal workloadPercentage = weeklyHours.multiply(BigDecimal.valueOf(100)).divide(weeklyCapacity, 1, RoundingMode.HALF_UP);
+            // vi henter den tidligere definerede ugentlige maksimum på 37 timer (private static final)
+            BigDecimal workloadPercentage = weeklyHours.multiply(BigDecimal.valueOf(100)).divide(WEEKLY_CAPACITY, 1, RoundingMode.HALF_UP);
 
-            WorkloadOverview workload = new WorkloadOverview(employee.getName(), weeklyHours, weeklyCapacity, workloadPercentage);
+            //samler tallene i et objekt som dashboardet kan vise
+            WorkloadOverview workload = new WorkloadOverview(employee.getName(), weeklyHours, WEEKLY_CAPACITY, workloadPercentage);
 
             overview.add(workload);
     }
         return overview;
 }
 
+    // viser det totale projekt timer for et given projekt.
     public Map<Integer, BigDecimal> getProjectHours(
             List<Project> projects, int requesterId) {
 
