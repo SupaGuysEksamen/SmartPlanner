@@ -41,25 +41,27 @@ public class DashboardService {
     private final TaskRepository taskRepository;
     private final TaskAssignmentRepository taskAssignmentRepository;
     private final EmployeeRepository employeeRepository;
-    private final TaskService taskService;
     private final CompetenceRepository competenceRepository;
+    private final TaskService taskService;
+    private final ProjectService projectService;
 
     // kontruktør injiceres - giver adgang til nedenstående services og repositories
     public DashboardService(ProjectRepository projectRepository, TaskRepository taskRepository, TaskAssignmentRepository taskAssignmentRepository,
-                            EmployeeRepository employeeRepository, TaskService taskService, CompetenceRepository competenceRepository) {
+                            EmployeeRepository employeeRepository,  CompetenceRepository competenceRepository, TaskService taskService, ProjectService projectService) {
         this.projectRepository = projectRepository;
         this.taskRepository = taskRepository;
         this.taskAssignmentRepository = taskAssignmentRepository;
         this.employeeRepository = employeeRepository;
         this.taskService = taskService;
         this.competenceRepository = competenceRepository;
+        this.projectService = projectService;
     }
 
     // Samlede timer for projektet og dets tilhørende delprojekter.
     public BigDecimal calculateTotalHours(int projectId, int requesterId) {
 
         //først tjekker vi om brugeren har adgang til projektet
-        checkAccess(projectId, requesterId);
+        projectService.checkAccess(projectId, requesterId);
 
         //vi starter total timerne med 0
         BigDecimal total = BigDecimal.ZERO;
@@ -101,7 +103,7 @@ public class DashboardService {
     public Map<Employee, BigDecimal> calculateWorkloadPerEmployee(int projectId, int requesterId) {
 
         //adgangstjek
-        checkAccess(projectId, requesterId);
+        projectService.checkAccess(projectId, requesterId);
 
         //vi henter de samlede timer pr. medarbejder-id
         Map<Integer, BigDecimal> employeeHours = getHoursPerEmployeeId(projectId);
@@ -124,7 +126,7 @@ public class DashboardService {
     // samlede tildelte timer for en kompetence: timerne af alle medarbejder som har kompetencen
     public Map<Competence, BigDecimal> calculateWorkloadPerCompetence(int projectId, int requesterId) {
 
-        checkAccess(projectId, requesterId);
+        projectService.checkAccess(projectId, requesterId);
 
         // vi henter de samlede timer for medarbejderen i projektet
         Map<Integer, BigDecimal> employeeHours = getHoursPerEmployeeId(projectId);
@@ -158,7 +160,7 @@ public class DashboardService {
     // Skildre forskellige statusser for hinanden
     public String getProjectStatus(int projectId, int requesterId) {
 
-        checkAccess(projectId, requesterId);
+        projectService.checkAccess(projectId, requesterId);
 
         //vi henter alle projektes opgaver
         List<Task> tasks = getAllTasks(projectId);
@@ -185,38 +187,6 @@ public class DashboardService {
     }
 
     // private hjælpemetoder
-
-
-    // Tjekker om brugeren er medlem af projektet, hvis nej kastes en custom exception.
-    private void checkAccess(int projectId, int requesterId) {
-
-        //henter projektet der skal tjekkes adgang til
-        Project project = projectRepository.findById(projectId);
-
-        if (project == null) {
-            throw new NotFoundException("Projektet findes ikke", projectId);
-        }
-
-        //Adgangen gives på hovedprojektet så det tjekkes hele vejen igennem deleprojektet optil hvilken hovedprojket den er en del af
-        while (project.getParentProjectId() != null) {
-
-            int parentId = project.getParentProjectId();
-            project = projectRepository.findById(parentId);
-
-            if (project == null) {
-                throw new NotFoundException("Projektet findes ikke", parentId);
-            }
-        }
-        // hovedprojketet hentes udfra brugerens hovedprojekter; findes projektet stopper processen
-        // ellers kastes en fejl
-        for (Project myProject : projectRepository.findTopLevelByUserId(requesterId)) {
-
-            if (myProject.getId() == project.getId()) {
-                return;
-            }
-        }
-        throw new UnauthorizedAccessException();
-    }
 
     // samler alle tildelte timer for en medarbejders-id på tværs af projekter/delprojekter
     private Map<Integer, BigDecimal> getHoursPerEmployeeId(int projectId){
