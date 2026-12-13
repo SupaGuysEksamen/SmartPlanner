@@ -8,11 +8,11 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-// Service for kompetencer: har reglerne, før noget gemmes i databasen
+// Serviceklasse for kompetencer: holder forretningslogikken her,før noget gemmes i databasen
 @Service
 public class CompetenceService {
 
-    // Repositoryet er serviceklassens adgang til databasen
+    // Giver serviceklassens adgang til databasen via repository.
 
     private final CompetenceRepository competenceRepository;
 
@@ -20,44 +20,47 @@ public class CompetenceService {
             this.competenceRepository = competenceRepository;
         }
 
-    // viser alle oprettede kompetencer
+    // viser alle eksisterende kompetencer
     public List<Competence> getAllCompetence(){
             return competenceRepository.findAll();
     }
-    // metode til at oprette en ny kompetence.
+
+
+    /* ikke implementeret metode indtil videre - pga tid - kan implementeres senere og er med i overvejelserne
+
+    // metode til at oprette en ny kompetence hvis navn er gydligt og ikke taget
     public void createCompetence(Competence competence){
             String name = competence.getName();
 
 
-        // Smider en fejlbesked hvis man ikke udfylder navnet
+        // kaster en fejlbesked hvis man ikke udfylder navnet (enten intet eller af mellemrum)
         if (name == null || name.isBlank()){
             throw new InvalidInputException("Name cannot be empty");
         }
 
-        // Smider en fejlbesked hvis man opretter et allerede eksisterende kompetence
+        // kaster en fejlbesked hvis man opretter en allerede eksisterende kompetence
         if (nameExists(name)){
             throw new AlreadyExistsException("Competence " + name + " already exists");
         }
 
 
-        // Hvis begge tjek er gyldige, oprettes kompetencen
+        // Hvis begge tjek af navnet er gyldigt, oprettes kompetencen
         competenceRepository.create(competence);
     }
-
+*/
     // privat hjælpemetoder
 
-
-    /// Tjekker om kompetencenavnet allerede eksistere
-    // Går alle kompetencer igennem og tjekker, om navnet findes
+    /* hjælpe metode til createCompetence:
+    // går alle kompetencer igennem og tjekker, om navnet findes
 
     private boolean nameExists(String name) {
         for (Competence existing : competenceRepository.findAll()) {
 
-            // udligner brugen af store og små bogstaver så "Java" er det samme som "java" el.
+            // fjerner betydning af store og små bogstaver så "Java" er det samme som "java" el.
             if (existing.getName().equalsIgnoreCase(name)) {
                 return true;
             }
         }
         return false;
-    }
+    }*/
 }

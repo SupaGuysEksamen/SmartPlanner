@@ -9,25 +9,24 @@ import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.repository.ProjectRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ProjectService{
 
-    //initialiserere adgangen til databasen
+    //giver adgang til projekter i datbasen
     private final ProjectRepository projectRepository;
 
-    // Kontruktør
+    // Kontruktør injiceres - får adgang til repositoriesene.
     public ProjectService(ProjectRepository projectRepository){
         this.projectRepository = projectRepository;
     }
 
-    /// Håndtering af projekter
-
     // Oprettelse af et projekt, hvis projektet har en forældre oprettes et delprojekt.
     public void createProject(Project project, int requesterId){
 
-        //private metode (validerer projekt basis information er korrekt og ikke giver fejl)
+        //tjekker om navn og dato er gyldigt ellers kastes en fejl
         validate(project);
 
         //hvis parentprojectId er null, oprettes et hovedprojekt
@@ -37,6 +36,7 @@ public class ProjectService{
 
         // Ellsers - hvis projektet som skal oprettes har et forældre Id, oprettes et delprojekt
         } else {
+
             // private metode (tjekker adgangen til forældreprojektet
             checkAccess(project.getParentProjectId(), requesterId);
             projectRepository.create(project);
@@ -51,39 +51,53 @@ public class ProjectService{
     // henter/viser et hovedprojekt med et Id
     public Project getProject( int projectId, int requesterId){
 
-        //private metode (tjekker adgangen)
+        //tjekker adgangen
         checkAccess(projectId, requesterId);
         return projectRepository.findById(projectId);
     }
 
+    //Søger i brugerens projekter på navn og/eller status
     public List<Project> searchProjects(int requesterId, String searchTerm, String selectedStatus) {
 
-        return projectRepository.findTopLevelByUserId(requesterId).stream()
+        List<Project> result = new ArrayList<>();
 
-                .filter(project -> searchTerm == null
-                        || searchTerm.isBlank()
-                        || project.getName().toLowerCase().contains(searchTerm.trim().toLowerCase()))
+        //går brugerens projekter igennem
+        for (Project project : getProjects(requesterId)) {
 
-                .filter(project -> selectedStatus == null
-                        || selectedStatus.isBlank()
-                        || selectedStatus.equals(project.getStatus()))
+            // hvis der ikke er skrevet noget ved navn passer alle, ellers skal navnet indeholde søgeordet (store og små bogstaver er ligegyldige)
+            boolean matchesName = searchTerm == null
+                    || searchTerm.isBlank()
+                    || project.getName().toLowerCase().contains(searchTerm.trim().toLowerCase());
 
-                .toList();
+            //hvis der ingen status er valgt vil alle projekter passe, ellers skal projektets status passe
+            boolean matchesStatus = selectedStatus == null
+                    || selectedStatus.isBlank()
+                    || selectedStatus.equals(project.getStatus());
+
+            //projektet kommer kun med i resultatet, hvis både navn og status passer
+            if (matchesName && matchesStatus) {
+                result.add(project);
+            }
+        }
+
+        return result;
     }
-    // henter et delprojekts vha. Id'et
+    // henter et delprojekt vha. hvoedprojekts-id'et
     public List<Project> getSubProject( int parentProjectId, int requesterId){
 
-        //privat
+        //tjekker adgangen til hovedprojektet ellers kastes en fejlbesked
         checkAccess(parentProjectId, requesterId);
         return projectRepository.findByParentProjectId(parentProjectId);
     }
 
     // opdatere et projekt/delprojekt - uden det ændre projektets placering til en forældre eller som hovedprojekt.
     public void updateProject(Project project, int requesterId){
+
         // to private metoder (validere projekt input og tjekker adgangen af brugeren)
         checkAccess(project.getId(),requesterId);
         validate(project);
 
+        //henter det gemte projekt, så beholdes forældreprojektet - og kan ikke ændres
         Project existing = projectRepository.findById(project.getId());
         project.setParentProjectId(existing.getParentProjectId());
 
@@ -93,18 +107,16 @@ public class ProjectService{
     // slette et projekt og delprojekt
     public void deleteProject(int projectId, int requesterId){
 
-        //private metode
+        //tjekker adgangen til hovedprojketet
         checkAccess(projectId, requesterId);
         projectRepository.delete(projectId);
     }
 
 
-    ///Håndtering af medarbejdere ift projekter
-
     // tilføje en medarbejder til et hovedprojekt
     public void addMember(int projectId, int userId, int requesterId){
 
-        //private metode
+        //adgangstjek
         checkAccess(projectId, requesterId);
         requireTopLevel(projectId);
 
@@ -116,24 +128,25 @@ public class ProjectService{
         projectRepository.addUser(projectId,userId);
     }
 
-    // fjerner en medarbejder fr et projekt
+    // fjerner en medarbejder fra et hovedprojekt
     public void removeMember(int projectId, int userId, int requesterId){
 
-        // private metoder
+        // tjekker brugerens adgagn til hovedprojektet
         checkAccess(projectId, requesterId);
         requireTopLevel(projectId);
         projectRepository.removeUser(projectId, userId);
     }
 
-    /// private metoder
 
-    //Tjekker om navn er udfyldt og slutdato er efter startdato
+    //Tjekker om navn er udfyldt og slutdato er efter startdato (begge datoer er et MUST)
     private void validate(Project project){
 
+        //navn må ik være null, tomt eller kun mellemrum
         if (project.getName() == null || project.getName().isBlank()){
             throw new InvalidInputException("Project name cannot be empty");
         }
 
+        //start-og slutdato er påkrævet
         if (project.getStartDate() == null) {
             throw new InvalidInputException("Start date is required");
         }
@@ -142,6 +155,7 @@ public class ProjectService{
             throw new InvalidInputException("End date is required");
         }
 
+        //slutdato må ikke være før startdato
         if (project.getEndDate().isBefore(project.getStartDate())) {
             throw new InvalidInputException("End date must be after start date");
         }
@@ -151,12 +165,14 @@ public class ProjectService{
     //finder hovedprojektet ved at gå op gennem delprojekter indtil der ikke er en forældre tilbage
     private Project findTopLevelProject(int projectId) {
 
+        //henter projektet der bliver søgt efter
         Project project = projectRepository.findById(projectId);
 
         if (project == null) {
             throw new NotFoundException("Project", projectId);
         }
 
+        //går et led op i projekterhierakiet indtil et projekt ikke har en forældre
         while (project.getParentProjectId() != null) {
 
             int parentId = project.getParentProjectId();
@@ -174,6 +190,7 @@ public class ProjectService{
     // Tjekker om brugeren er en del af hovedprojektet
     private boolean isMember(int topLevelProjectId, int userId) {
 
+        //henter brugerens hovedprojekter og derfter leder efter det ønskede projekt
         for (Project project : projectRepository.findTopLevelByUserId(userId)) {
             if (project.getId() == topLevelProjectId) {
                 return true;
@@ -183,7 +200,8 @@ public class ProjectService{
     }
 
     // tjekker om brugeren har adgang, tjekker om adgangen er til hovedprojektet
-    private void checkAccess(int projectId, int requesterId){
+    public void checkAccess(int projectId, int requesterId){
+        // finder hovedprojketet derefter tjekkes om brugeren er medlem af projektet
         Project topLevel = findTopLevelProject(projectId);
 
         if(!isMember(topLevel.getId(), requesterId)) {
