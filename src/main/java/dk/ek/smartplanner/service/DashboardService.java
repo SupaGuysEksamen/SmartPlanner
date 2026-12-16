@@ -18,8 +18,8 @@ import java.util.*;
 public class DashboardService {
 
     // opgave statusværdier defineres her
-    private static final String DONE = "DONE";
-    private static final String TODO = "TODO";
+    private static final String DONE = "COMPLETED";
+    private static final String TODO = "PLANNED";
 
     // projektstatuser til projektets dashboard; lavet til konstanter, så det ikke staves forskelligt flere steder.
     private static final String STATUS_NO_TASKS = "Ingen opgaver";
@@ -458,6 +458,20 @@ public class DashboardService {
         }
 
         return projectHours;
+    }
+
+    public Map<Integer, String> getProjectStatuses(int requesterId) {
+
+        Map<Integer, String> projectStatuses = new HashMap<>();
+
+        for (Project project : getDashboardProjects(requesterId)) {
+            projectStatuses.put(
+                    project.getId(),
+                    getProjectStatus(project.getId(), requesterId)
+            );
+        }
+
+        return projectStatuses;
     }
 
 }

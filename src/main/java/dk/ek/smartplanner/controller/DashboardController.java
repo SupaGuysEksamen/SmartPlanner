@@ -48,6 +48,7 @@ public class DashboardController {
         model.addAttribute("totalEstimatedHours", dashboardService.calculateTotalHoursForUser(user.getId()));
         model.addAttribute("projectsNearDeadlineCount", dashboardService.getProjectsNearDeadlineCount(user.getId()));
         model.addAttribute("workloadOverview", dashboardService.getWorkloadOverview(user.getId()));
+        model.addAttribute("projectStatuses", dashboardService.getProjectStatuses(user.getId()));
 
         return "dashboard";
     }
