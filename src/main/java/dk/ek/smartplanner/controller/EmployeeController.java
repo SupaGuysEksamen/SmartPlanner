@@ -5,8 +5,10 @@ import java.util.List;
 import dk.ek.smartplanner.exception.AlreadyExistsException;
 import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.model.Employee;
+import dk.ek.smartplanner.model.User;
 import dk.ek.smartplanner.service.CompetenceService;
 import dk.ek.smartplanner.service.EmployeeService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 public class EmployeeController {
 
+    private static final String SESSION_USER = "user";
     private final EmployeeService employeeService;
     private final CompetenceService competenceService;
 
@@ -22,9 +25,17 @@ public class EmployeeController {
         this.competenceService = competenceService;
     }
 
-    @GetMapping("/employees")
-    public String showEmployees(Model model) {
+    private User getLoggedInUser(HttpSession session) {
+        return (User) session.getAttribute(SESSION_USER);
+    }
 
+
+    @GetMapping("/employees")
+    public String showEmployees(HttpSession session, Model model) {
+
+        if (getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
         List<Employee> employees = employeeService.getAllEmployees();
 
         model.addAttribute("employees", employees);
@@ -33,14 +44,22 @@ public class EmployeeController {
         return "employees";
     }
     @GetMapping("/employees/new")
-    public String showCreateForm(Model model) {
+    public String showCreateForm(HttpSession session, Model model) {
+
+        if(getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
         model.addAttribute("employee", new Employee());
         model.addAttribute("competences", competenceService.getAllCompetence());
 
         return "employee-form";
     }
     @PostMapping("/employees")
-    public String createEmployee(@ModelAttribute Employee employee, @RequestParam(required = false) List<Integer> competenceIds, Model model) {
+    public String createEmployee(@ModelAttribute Employee employee, @RequestParam(required = false) List<Integer> competenceIds,HttpSession session, Model model) {
+
+        if(getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
 
         try {
             employeeService.createEmployee(employee, competenceIds);
@@ -58,7 +77,11 @@ public class EmployeeController {
     }
 
     @GetMapping("/employees/{id}/edit")
-    public String showEditForm(@PathVariable int id, Model model) {
+    public String showEditForm(@PathVariable int id,HttpSession session, Model model) {
+
+        if(getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
         Employee employee = employeeService.getEmployee(id);
         if (employee == null) {
             return "redirect:/employees";
@@ -72,7 +95,11 @@ public class EmployeeController {
     }
 
     @PostMapping("/employees/{id}/edit")
-    public String updateEmployee(@PathVariable int id, @ModelAttribute Employee employee, @RequestParam(required = false) List<Integer> competenceIds, Model model) {
+    public String updateEmployee(@PathVariable int id, @ModelAttribute Employee employee, @RequestParam(required = false) List<Integer> competenceIds,HttpSession session, Model model) {
+
+        if(getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
 
         employee.setId(id);
 
@@ -88,8 +115,11 @@ public class EmployeeController {
     }
 
     @PostMapping("/employees/{id}/delete")
-    public String deleteEmployee(@PathVariable int id) {
+    public String deleteEmployee(@PathVariable int id, HttpSession session) {
 
+        if(getLoggedInUser(session) == null) {
+            return "redirect:/login";
+        }
         employeeService.deleteEmployee(id);
 
         return "redirect:/employees";
