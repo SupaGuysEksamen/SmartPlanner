@@ -2,7 +2,6 @@ package dk.ek.smartplanner.controller;
 
 import dk.ek.smartplanner.model.Project;
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import dk.ek.smartplanner.exception.SmartPlannerException;
@@ -73,6 +72,6 @@ public class DashboardController {
         } catch (SmartPlannerException e) {
             return "redirect:/projects";
         }
-        return "project-dashboard";
+        return "dashboard";
     }
 }

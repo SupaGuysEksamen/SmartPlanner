@@ -9,11 +9,7 @@ import dk.ek.smartplanner.service.TaskService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
-
 import java.math.BigDecimal;
-
-
 
 @Controller
 public class TaskController {
