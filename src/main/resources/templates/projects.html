@@ -6,6 +6,7 @@
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Projekter</title>
 </head>
+
 <body th:with="activePage='projects'">
 
 <div th:replace="~{fragments/navigation :: header}"></div>
@@ -16,6 +17,7 @@
 
     <main class="main-content">
 
+        <!--Sideoverskrift og knap til oprettelse af projekt -->
         <section class="page-header">
 
             <div>
@@ -29,6 +31,7 @@
 
         </section>
 
+        <!--Søge og filterfunktion til projekter -->
         <section class="project-filters">
 
             <form th:action="@{/projects}" method="get">
@@ -46,6 +49,7 @@
 
                 </div>
 
+                <!--Dropdoqn til filtrering efter projektstatus -->
                 <div class="filter-group">
 
                     <label for="status">Status</label>
@@ -82,6 +86,7 @@
 
         </section>
 
+        <!--Tabel med oversigt over alle projekter -->
         <section class="projects-section">
 
             <h2>Alle projekter</h2>
@@ -100,6 +105,7 @@
 
                 <tbody>
 
+                <!--Gennemgår alle projekter og viser deres informationer -->
                 <tr th:each="project : ${projects}">
 
                     <td th:text="${project.name}"></td>
@@ -138,6 +144,7 @@
 
         </section>
 
+        <!--Sideinddeling, så man kan navigere mellem projektsider -->
         <nav class="pagination"
              aria-label="Sideinddeling"
              th:if="${totalPages != null and totalPages > 1}">
@@ -147,6 +154,7 @@
                 Forrige
             </a>
 
+            <!--Viser det aktuelle sidetal og det samlede antal sider -->
             <span>
                 Side <span th:text="${pageNumber + 1}"></span>
                 af <span th:text="${totalPages}"></span>

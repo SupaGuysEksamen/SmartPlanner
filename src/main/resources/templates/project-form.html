@@ -16,22 +16,26 @@
 
     <main class="main-content">
 
+        <!--Sideoverskrift med navigation og dynamisk titel -->
         <section class="page-header">
 
             <div>
 
+                <!--Link tilbage til det overordnede projekt, hvis det er et underprojekt -->
                 <a th:if="${project.parentProjectId != null}"
                    th:href="@{/projects/{id}(id=${project.parentProjectId})}"
                    class="back-link">
                     Tilbage til projekter
                 </a>
 
+                <!--Link tilbage til projektoversigten, hvis det er et hovedprojekt -->
                 <a th:if="${project.parentProjectId == null}"
                    th:href="@{/projects}"
                    class="back-link">
                     Tilbage til projekter
                 </a>
 
+                <!--Viser den korrekte overskrift afhægigt af projektets type og ID -->
                 <h1 th:if="${project.id == 0 and project.parentProjectId == null}">
                     Opret projekt
                 </h1>
@@ -54,14 +58,17 @@
 
         </section>
 
+        <!--Formular til oprettelse eller redigering af et projekt -->
         <section class="form-section">
 
             <form th:object="${project}"
                   th:action="${project.id == 0 ? '/projects' : '/projects/' + project.id + '/edit'}"
                   method="post">
 
+                <!--Gemmer ID'et på det overordnede projekt ved oprettelse af underprojekter -->
                 <input type="hidden" th:field="*{parentProjectId}">
 
+                <!--Felt til projektets navn -->
                 <div class="form-group">
 
                     <label for="name">Projektnavn</label>
@@ -74,6 +81,7 @@
 
                 </div>
 
+                <!--Felt til projektets beskrivelse -->
                 <div class="form-group">
 
                     <label for="description">Beskrivelse</label>
@@ -85,6 +93,7 @@
 
                 </div>
 
+                <!--Dropdown til valg af projektets status -->
                 <div class="form-group">
 
                     <label for="status">Status</label>
@@ -102,6 +111,7 @@
 
                 </div>
 
+                <!--Felter til valg af projektets start og slutdato -->
                 <div class="form-row">
 
                     <div class="form-group">
@@ -128,14 +138,17 @@
 
                 </div>
 
+                <!--Knapper til at annullere eller gemme formularen -->
                 <div class="form-actions">
 
+                    <!--Annullerer og går tilbage til det overordnede projekt -->
                     <a th:if="${project.parentProjectId != null}"
                        th:href="@{/projects/{id}(id=${project.parentProjectId})}"
                        class="button button-secondary">
                         Annuller
                     </a>
 
+                    <!--Annullerer og går tilbage til det overordnede projekt -->
                     <a th:if="${project.parentProjectId == null}"
                        th:href="@{/projects}"
                        class="button button-secondary">

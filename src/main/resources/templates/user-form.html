@@ -8,25 +8,30 @@
 </head>
 <body>
 
+<!--Hovedområde til oprettelse af en bruger -->
 <main class="login-page">
 
     <section class="login-container">
 
+        <!--Overskrift og beskrivelse af brugeroprettelse -->
         <div class="login-header">
             <h1>Smart Planner</h1>
             <h2>Opret bruger</h2>
             <p>Opret en ny brugerkonto</p>
         </div>
 
+        <!--Viser en besked hvis brugeren er blevet oprettet -->
         <div th:if="${success}" class="success-message">
             Brugeren er blevet oprettet.
         </div>
 
+        <!--Viser en fejlbesked hvis der opstår en fejl -->
         <div th:if="${errorMessage}"
              class="error-message"
              th:text="${errorMessage}">
         </div>
 
+        <!--Felt til brugerens fulde navn -->
         <form th:action="@{/users}" method="post">
 
             <div class="form-group">
@@ -40,6 +45,7 @@
                        required>
             </div>
 
+            <!--Felt til brugerens e-mailadresse -->
             <div class="form-group">
                 <label for="email">E-mail</label>
 
@@ -51,6 +57,7 @@
                        required>
             </div>
 
+            <!--Felt til brugerens adgangskode -->
             <div class="form-group">
                 <label for="password">Adgangskode</label>
 
@@ -62,6 +69,7 @@
                        required>
             </div>
 
+            <!--Dropdown til valg af brugerens rolle -->
             <div class="form-group">
                 <label for="role">Brugerrolle</label>
 

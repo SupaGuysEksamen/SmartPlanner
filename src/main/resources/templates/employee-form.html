@@ -16,6 +16,7 @@
 
     <main class="main-content">
 
+        <!--Sidens overskrift og tilbageknap -->
         <section class="page-header">
             <div>
 
@@ -23,6 +24,7 @@
                     Tilbage til medarbejdere
                 </a>
 
+                <!--Viser overskrift afhægigt af om medarbejderen oprettes eller redigeres-->
                 <h1 th:if="${employee.id == 0}">
                     Opret medarbejder
                 </h1>
@@ -36,12 +38,14 @@
             </div>
         </section>
 
+        <!--Formular til oprettelse eller redigering af madarbejder -->
         <section class="form-section">
 
             <form th:object="${employee}"
                   th:action="@{${employee.id == 0 ? '/employees' : '/employees/' + employee.id + '/edit'}}"
                   method="post">
 
+                <!--Inputfelt til medarbejderens navn -->
                 <div class="form-group">
 
                     <label for="name">Navn</label>
@@ -54,6 +58,7 @@
 
                 </div>
 
+                <!--Inputfelt til medarbejderens e-mail -->
                 <div class="form-group">
 
                     <label for="email">E-mail</label>
@@ -66,6 +71,7 @@
 
                 </div>
 
+                <!--Viser tilgængelige kompetencer som afkrydsningsfelter -->
                 <div class="form-group">
 
                     <label>Kompetencer</label>
@@ -91,6 +97,7 @@
 
                 </div>
 
+                <!--Knapper til at annullere eller gemme formularen -->
                 <div class="form-actions">
 
                     <a th:href="@{/employees}"

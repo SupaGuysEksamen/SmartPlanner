@@ -16,6 +16,7 @@
 
     <main class="main-content">
 
+        <!--Sideoverskrift med link tilbage til projektet -->
         <section class="page-header">
 
             <div>
@@ -25,6 +26,7 @@
                     Tilbage til projekt
                 </a>
 
+                <!--Viser den korrekte overskrift afhægigt af opgavens type og ID -->
                 <h1 th:if="${task.id == 0 and task.parentTaskId == null}">
                     Opret opgave
                 </h1>
@@ -47,15 +49,18 @@
 
         </section>
 
+        <!--Formular til oprettelse eller redigering af en opgave -->
         <section class="form-section">
 
             <form th:object="${task}"
                   th:action="${task.id == 0 ? '/tasks' : '/tasks/' + task.id + '/edit'}"
                   method="post">
 
+                <!--Gemmer projektets ID og eventuelt den overordnede opgaves ID -->
                 <input type="hidden" th:field="*{projectId}">
                 <input type="hidden" th:field="*{parentTaskId}">
 
+                <!--Felt til opgavens navn -->
                 <div class="form-group">
 
                     <label for="name">Opgavenavn</label>
@@ -68,6 +73,7 @@
 
                 </div>
 
+                <!--Felt til beskrivelse af opgaven -->
                 <div class="form-group">
 
                     <label for="description">Beskrivelse</label>
@@ -80,6 +86,7 @@
 
                 </div>
 
+                <!--Dropdown til valg af opgavens status -->
                 <div class="form-group">
 
                     <label for="status">Status</label>
@@ -97,6 +104,7 @@
 
                 </div>
 
+                <!--Felt til angivelse af det estimerede timeforbrug -->
                 <div class="form-group">
 
                     <label for="estimatedHours">Estimerede timer</label>
@@ -110,6 +118,7 @@
 
                 </div>
 
+                <!--Felter til valg af opgavens start og slutdato -->
                 <div class="form-row">
 
                     <div class="form-group">
@@ -134,6 +143,7 @@
 
                 </div>
 
+                <!--Knapper til at annullere eller gemme formularen-->
                 <div class="form-actions">
 
                     <a th:href="@{/projects/{id}(id=${task.projectId})}"

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="da" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -6,56 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <title>Smart Planner - Projekt detaljer</title>
-
-    <style>
-        .task-assignment-row td {
-            background: #f8fafc;
-            padding: 16px 20px;
-        }
-
-        .task-assignment-form {
-            display: flex;
-            align-items: flex-end;
-            flex-wrap: wrap;
-            gap: 16px;
-            max-width: 760px;
-        }
-
-        .task-assignment-field {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            min-width: 200px;
-        }
-
-        .task-assignment-field label {
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .task-assignment-field select,
-        .task-assignment-field input {
-            width: 100%;
-            min-width: 0;
-            box-sizing: border-box;
-        }
-
-        .task-assignment-form button {
-            white-space: nowrap;
-        }
-
-        @media (max-width: 700px) {
-            .task-assignment-form {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .task-assignment-field {
-                width: 100%;
-                min-width: 0;
-            }
-        }
-    </style>
 </head>
 <body>
 
@@ -67,6 +16,7 @@
 
     <main class="main-content">
 
+        <!--Projektets overskrift og handlinger -->
         <section class="page-header">
 
             <div>
@@ -81,6 +31,7 @@
                 <p>Projektoversigt og detaljer</p>
             </div>
 
+            <!--Knapper til redigering og sletning af projektet -->
             <div class="page-actions">
 
                 <a th:href="@{/projects/{id}/edit(id=${project.id})}"
@@ -102,6 +53,7 @@
 
         </section>
 
+        <!--Viser projektets grundlæggende informationer -->
         <section class="project-information">
 
             <h2>Projektinformationer</h2>
@@ -132,6 +84,7 @@
 
         </section>
 
+        <!--Viser brugere, der er tilknyttet projektet -->
         <section class="project-members">
 
             <div class="section-header">
@@ -143,6 +96,7 @@
 
             </div>
 
+            <!--Gennemgår alle projektets medlemmmer -->
             <ul class="member-list">
 
                 <li th:each="member : ${members}">
@@ -151,6 +105,7 @@
 
                     <span th:text="${member.email}">Email</span>
 
+                    <!--Giver mulighed for at gjerne medlemmer fra hovedprojekt -->
                     <form th:if="${project.parentProjectId == null}"
                           th:action="@{/projects/{id}/members/{userId}/delete(id=${project.id}, userId=${member.id})}"
                           method="post"
@@ -172,6 +127,7 @@
 
         </section>
 
+        <!--Viser projektets underprojekter-->
         <section class="subprojects-section">
 
             <div class="section-header">
@@ -181,6 +137,7 @@
                     <p>Underprojekter tilknyttet dette projekt</p>
                 </div>
 
+                <!--Link til oprettelse af et underprojekt -->
                 <a th:href="@{/projects/new(parentProjectId=${project.id})}"
                    class="button button-primary">
                     Opret underprojekt
@@ -202,6 +159,7 @@
 
                 <tbody>
 
+                <!--Gennemgår alle underprojekter -->
                 <tr th:each="subproject : ${subProjects}">
 
                     <td th:text="${subproject.name}">
@@ -222,6 +180,7 @@
 
                     <td>
 
+                        <!--Link til visning og redigering af underprojektet -->
                         <a th:href="@{/projects/{id}(id=${subproject.id})}">
                             Vis
                         </a>
@@ -254,6 +213,7 @@
 
         </section>
 
+        <!--Viser projektets opgaver og underopgaver -->
         <section class="tasks-section">
 
             <div class="section-header">
@@ -263,6 +223,7 @@
                     <p>Opgaver og underopgaver tilknyttet projektet</p>
                 </div>
 
+                <!--Link til oprettelse af en ny opgave -->
                 <a th:href="@{/tasks/new(projectId=${project.id})}"
                    class="button button-primary">
                     Opret opgave
@@ -283,6 +244,7 @@
                 </tr>
                 </thead>
 
+                <!--Gennemgår hovedopgaver -->
                 <tbody th:each="task : ${tasks}"
                        th:if="${task.parentTaskId == null}">
 
@@ -310,10 +272,12 @@
 
                     <td>
 
+                        <!--Link til redigering af opgaven -->
                         <a th:href="@{/tasks/{id}/edit(id=${task.id})}">
                             Rediger
                         </a>
 
+                        <!--Formular til sletning af opgaven -->
                         <form th:action="@{/tasks/{id}/delete(id=${task.id})}"
                               method="post"
                               onsubmit="return confirm('Er du sikker på, at du vil slette denne opgave?')">
@@ -328,6 +292,7 @@
 
                 </tr>
 
+                <!--Viser formular til tildeling af medarbejder, hvis opgaven kan tildeles -->
                 <tr th:if="${#lists.contains(assignableTaskIds, task.id)}"
                     class="task-assignment-row">
 
@@ -366,6 +331,7 @@
                                     Tildelte timer
                                 </label>
 
+                                <!--Angiver antallet af timer til opgaven -->
                                 <input type="number"
                                        name="allocatedHours"
                                        th:id="${'hours-' + task.id}"
@@ -386,6 +352,7 @@
 
                 </tr>
 
+                <!--Gennemgår underopgaver til den aktuelle hovedopgave -->
                 <th:block th:each="subtask : ${tasks}"
                           th:if="${subtask.parentTaskId == task.id}">
 
@@ -417,6 +384,7 @@
                                 Rediger
                             </a>
 
+                            <!--Formular til sletning af underopgaven -->
                             <form th:action="@{/tasks/{id}/delete(id=${subtask.id})}"
                                   method="post"
                                   onsubmit="return confirm('Er du sikker på, at du vil slette denne underopgave?')">
@@ -431,6 +399,7 @@
 
                     </tr>
 
+                    <!--Viser formular til tildeling af medarbejder til underopgaven -->
                     <tr th:if="${#lists.contains(assignableTaskIds, subtask.id)}"
                         class="task-assignment-row">
 
@@ -446,6 +415,7 @@
                                         Medarbejder
                                     </label>
 
+                                    <!--Vælger en medarbejder til underopgaven -->
                                     <select name="employeeId"
                                             th:id="${'employee-' + subtask.id}"
                                             required>
@@ -469,6 +439,7 @@
                                         Tildelte timer
                                     </label>
 
+                                    <!--Angiver antallet af timer til underopgaven -->
                                     <input type="number"
                                            name="allocatedHours"
                                            th:id="${'hours-' + subtask.id}"
@@ -503,6 +474,7 @@
 
         </section>
 
+        <!--Viser medarbejderens fordeling på projektets opgaver -->
         <section class="employee-allocation-section">
 
             <div class="section-header">
@@ -525,6 +497,7 @@
                 </tr>
                 </thead>
 
+                <!--Gennemgår alle medarbejdertildelinger -->
                 <tbody th:each="allocation : ${allocations}">
 
                 <tr>
@@ -543,6 +516,7 @@
 
                     <td>
 
+                        <!--Formular til at fjerne en medarbejder fra en opgave -->
                         <form th:action="@{/tasks/{id}/unassign(id=${allocation.taskId})}"
                               method="post"
                               onsubmit="return confirm('Er du sikker på, at du vil fjerne medarbejderen fra opgaven?')">
