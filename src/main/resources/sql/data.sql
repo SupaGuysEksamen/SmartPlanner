@@ -158,3 +158,12 @@ VALUES (
            1,
            8.00
        );
+USE smart_planner;
+
+INSERT INTO users (name, email, password_hash, role)
+VALUES (
+           'Admin',
+           'admin@test.dk',
+           '$2a$10$dyyeHxHzNPFIf/WxlH2CVuaqId.SBSKOyHpMKNOEQXPxnUbiafnbi',
+           'IT_ADMIN'
+       );
