@@ -1,7 +1,6 @@
 package dk.ek.smartplanner.controller;
 
 import java.util.List;
-
 import dk.ek.smartplanner.exception.AlreadyExistsException;
 import dk.ek.smartplanner.exception.InvalidInputException;
 import dk.ek.smartplanner.model.Employee;
