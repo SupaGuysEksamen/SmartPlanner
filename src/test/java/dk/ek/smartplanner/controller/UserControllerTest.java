@@ -65,7 +65,7 @@ class UserControllerTest {
                         .param("email", "Lars.Henriksen@mail.dk")
                         .param("password","wrong123"))
                 .andExpect(status().isOk()).andExpect(view().name("login"))
-                .andExpect(model().attribute("errorMessage", "Wrong email or password"))
+                .andExpect(model().attribute("errorMessage", "Forkert e-mail eller kodeord"))
                 .andExpect(request().sessionAttributeDoesNotExist("user"));
     }
 
