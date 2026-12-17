@@ -16,6 +16,7 @@
 
     <main class="main-content">
 
+        <!--Sideoverskrift med beskrivelse af ressourceoversigten -->
         <section class="page-header">
 
             <div>
@@ -27,6 +28,7 @@
 
         </section>
 
+        <!--Sektion med oversigt over medarbejdernes ressourceforbrug -->
         <section class="resources-section">
 
             <div class="section-header">
@@ -40,6 +42,7 @@
 
             </div>
 
+            <!--Tabel med medarbejdernes tildelte opgaver og timer -->
             <table class="resources-table">
 
                 <thead>
@@ -54,6 +57,8 @@
                 </thead>
 
                 <tbody>
+
+                <!--Gennemgår alle opgavetildelinger og viser deres informationer -->
                 <tr th:each="assignment : ${assignments}">
 
                     <td th:text="${assignment.employeeName}">
