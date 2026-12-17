@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title>Smart Planner - Medarbejdere</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/navigation :: header}"></div>
+
+<div class="app-layout">
+
+    <div th:replace="~{fragments/navigation :: sidebar}"></div>
+
+    <main class="main-content">
+
+        <!--Sidens overskrift og knap til oprettelse af medarbejder -->
+        <section class="page-header">
+
+            <div>
+                <h1>Medarbejdere</h1>
+                <p>Oversigt over virksomhedens medarbejdere</p>
+            </div>
+
+            <div class="page-actions">
+                <a th:href="@{/employees/new}"
+                   class="button button-primary">
+                    Opret medarbejder
+                </a>
+            </div>
+
+        </section>
+
+        <!--Sektion med oversigt over alle medarbejdere -->
+        <section class="employees-section">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Medarbejderoversigt</h2>
+                    <p>Se og administrer medarbejdere</p>
+                </div>
+
+            </div>
+
+            <!--Søgefelt og filter til kompetencer -->
+            <div class="search-filter">
+
+                <input type="text"
+                       placeholder="Søg efter medarbejder..."
+                       name="search">
+
+                <select name="competence">
+                    <option value="">Alle kompetencer</option>
+                    <option value="">Udvikling</option>
+                    <option value="">Design</option>
+                    <option value="">Projektledelse</option>
+                </select>
+
+            </div>
+
+            <!--Tabel med medarbejdernes oplysninger -->
+            <table class="employees-table">
+
+                <thead>
+                <tr>
+                    <th>Navn</th>
+                    <th>E-mail</th>
+                    <th>Kompetencer</th>
+                    <th>Handlinger</th>
+                </tr>
+                </thead>
+
+                <tbody>
+
+                <!--Gennemgår alle medarbejdere og viser deres oplysninger -->
+                <tr th:each="employee : ${employees}">
+
+                    <td th:text="${employee.name}">
+                        Medarbejdernavn
+                    </td>
+
+                    <td th:text="${employee.email}">
+                        medarbejder@email.dk
+                    </td>
+
+                    <td>
+
+                        <!--Viser medarbejderens tilknyttede kompetencer -->
+                        <span th:each="competence, iterStat : ${employeeCompetences[employee.id]}"
+                              th:text="${competence.name + (iterStat.last ? '' : ', ')}">
+                        </span>
+
+                        <span th:if="${#lists.isEmpty(employeeCompetences[employee.id])}">
+                            Ingen kompetencer
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <!--Link til redigering af medarbejderen -->
+                        <a th:href="@{/employees/{id}/edit(id=${employee.id})}">
+                            Rediger
+                        </a>
+
+                        <!--Formular til sletning af medarbejderen -->
+                        <form th:action="@{/employees/{id}/delete(id=${employee.id})}"
+                              method="post"
+                              onsubmit="return confirm('Er du sikker på, du vil slette denne medarbejder?')">
+
+                            <button type="submit"
+                                    class="button button-danger">
+                                Slet medarbejder
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(employees)}">
+                    <td colspan="4">
+                        Ingen medarbejdere oprettet.
+                    </td>
+                </tr>
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>
